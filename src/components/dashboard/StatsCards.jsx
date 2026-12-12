@@ -4,12 +4,16 @@ const defaultStats = [
   { title: "Resume Status", value: "Pending", description: "Upload your resume" },
 ];
 
-function StatsCards({ title = "Your Overview", stats = defaultStats }) {
+function StatsCards({
+  title = "Your Overview",
+  stats = defaultStats,
+  gridClassName = "",
+}) {
   return (
     <>
       <h2 className="section-title">{title}</h2>
 
-      <section className="stats-grid">
+      <section className={`stats-grid ${gridClassName}`.trim()}>
         {stats.map((stat) => (
           <article className="stat-card" key={stat.title}>
             <p>{stat.title}</p>
