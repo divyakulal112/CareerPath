@@ -1,6 +1,9 @@
+import { useEffect, useState } from "react";
 import WelcomeBanner from "../components/dashboard/WelcomeBanner";
 import StatsCards from "../components/dashboard/StatsCards";
 import AgentSection from "../components/dashboard/AgentSection";
+import BackendStatusSection from "../components/dashboard/BackendStatusSection";
+import { getCareerData } from "../services/api";
 
 const defaultGettingStartedSteps = [
   {
@@ -25,6 +28,47 @@ function Dashboard({
   gettingStartedSteps = defaultGettingStartedSteps,
   agents,
 }) {
+  const [careerData, setCareerData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [reloadCount, setReloadCount] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function fetchCareerOverview() {
+      try {
+        const data = await getCareerData({ signal: controller.signal });
+        if (!controller.signal.aborted) {
+          setCareerData(data);
+          setError(null);
+          setIsLoading(false);
+        }
+      } catch (err) {
+        if (err?.name === "AbortError" || controller.signal.aborted) {
+          return;
+        }
+        setCareerData(null);
+        setError(
+          "Unable to connect to the CareerMind backend. Make sure FastAPI is running on http://127.0.0.1:8000."
+        );
+        setIsLoading(false);
+      }
+    }
+
+    fetchCareerOverview();
+
+    return () => {
+      controller.abort();
+    };
+  }, [reloadCount]);
+
+  function handleRetry() {
+    setIsLoading(true);
+    setError(null);
+    setReloadCount((prev) => prev + 1);
+  }
+
   return (
     <>
       <WelcomeBanner />
@@ -45,6 +89,13 @@ function Dashboard({
           ))}
         </div>
       </section>
+
+      <BackendStatusSection
+        careerData={careerData}
+        isLoading={isLoading}
+        error={error}
+        onRetry={handleRetry}
+      />
 
       <AgentSection agents={agents} />
     </>
