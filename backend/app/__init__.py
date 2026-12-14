@@ -1,0 +1,1 @@
+"""CareerMind backend application package."""

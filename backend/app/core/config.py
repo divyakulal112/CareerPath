@@ -1,0 +1,93 @@
+"""Application configuration loaded from environment variables."""
+
+from functools import lru_cache
+import os
+from pathlib import Path
+from typing import List
+
+from pydantic import BaseModel, Field, field_validator
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_ENV_FILE = BACKEND_DIR / ".env"
+
+
+def load_dotenv_file(env_path: Path = DEFAULT_ENV_FILE) -> None:
+    """Load key=value pairs from a local .env file without overriding existing env vars."""
+    if not env_path.is_file():
+        return
+
+    for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, value)
+
+
+def _parse_bool(value: str | None, default: bool) -> bool:
+    if value is None:
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _parse_origins(value: str | None) -> List[str]:
+    if not value:
+        return ["http://localhost:5173"]
+    origins = [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
+    return origins or ["http://localhost:5173"]
+
+
+class Settings(BaseModel):
+    """Typed runtime configuration for the CareerMind backend."""
+
+    app_name: str = Field(default="CareerMind API")
+    app_description: str = Field(default="Backend for the CareerMind AI Career Agent")
+    app_version: str = Field(default="1.0.0")
+    environment: str = Field(default="development")
+    debug: bool = Field(default=True)
+
+    host: str = Field(default="127.0.0.1")
+    port: int = Field(default=8000)
+
+    allowed_origins: List[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+
+    ai_provider: str = Field(default="")
+    ai_api_key: str = Field(default="", repr=False)
+
+    @field_validator("port")
+    @classmethod
+    def validate_port(cls, value: int) -> int:
+        if not 1 <= value <= 65535:
+            raise ValueError("PORT must be between 1 and 65535.")
+        return value
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return cached application settings loaded from environment variables."""
+    load_dotenv_file()
+
+    port_raw = os.getenv("PORT", "8000")
+    try:
+        port = int(port_raw)
+    except ValueError as exc:
+        raise ValueError(f"Invalid PORT environment variable: {port_raw!r}") from exc
+
+    return Settings(
+        app_name=os.getenv("APP_NAME", "CareerMind API"),
+        app_description=os.getenv(
+            "APP_DESCRIPTION", "Backend for the CareerMind AI Career Agent"
+        ),
+        app_version=os.getenv("APP_VERSION", "1.0.0"),
+        environment=os.getenv("ENVIRONMENT", "development"),
+        debug=_parse_bool(os.getenv("DEBUG"), default=True),
+        host=os.getenv("HOST", "127.0.0.1"),
+        port=port,
+        allowed_origins=_parse_origins(os.getenv("ALLOWED_ORIGINS")),
+        ai_provider=os.getenv("AI_PROVIDER", ""),
+        ai_api_key=os.getenv("AI_API_KEY", ""),
+    )
