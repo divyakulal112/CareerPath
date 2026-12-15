@@ -5,7 +5,7 @@ from app.database import supabase
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Optional, Literal
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
@@ -28,6 +28,11 @@ class StudentProfileUpdate(BaseModel):
     target_role: Optional[str] = None
     interests: Optional[list[str]] = None
 
+class SkillUpdate(BaseModel):
+    skill_name: Optional[str] = None
+    category: Optional[Literal["Technical", "Soft Skills", "Tools & Technologies"]] = None
+    proficiency: Optional[Literal["Beginner", "Intermediate", "Advanced"]] = None
+    description: Optional[str] = None
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -299,4 +304,72 @@ def get_skills(profile_id: str):
         raise HTTPException(
             status_code=503,
             detail="Could not retrieve student skills"
+        )
+@app.patch("/api/skills/{skill_id}")
+def update_skill(skill_id: str, skill: SkillUpdate):
+    try:
+        update_data = skill.model_dump(exclude_unset=True)
+
+        if not update_data:
+            raise HTTPException(
+                status_code=400,
+                detail="No fields provided for update"
+            )
+
+        response = (
+            supabase
+            .table("student_skills")
+            .update(update_data)
+            .eq("id", skill_id)
+            .select("*")
+            .execute()
+        )
+
+        if not response.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Skill not found"
+            )
+
+        return {
+            "message": "Skill updated successfully!",
+            "data": response.data
+        }
+
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not update skill")
+
+@app.delete("/api/skills/{skill_id}")
+def delete_skill(skill_id: str):
+    try:
+        response = (
+            supabase
+            .table("student_skills")
+            .delete()
+            .eq("id", skill_id)
+            .select("id")
+            .execute()
+        )
+
+        if not response.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Skill not found"
+            )
+
+        return {
+            "message": "Skill deleted successfully!",
+            "deleted_id": skill_id
+        }
+
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not delete skill"
         )
