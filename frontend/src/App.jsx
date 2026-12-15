@@ -1,5 +1,7 @@
+
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
+
 import Layout from "./components/layout/Layout";
 import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
@@ -7,6 +9,8 @@ import Skills from "./pages/Skills";
 import CareerGoals from "./pages/CareerGoals";
 import Resume from "./pages/Resume";
 import Settings from "./pages/Settings";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
 
 const navigation = [
   { label: "Dashboard", path: "/dashboard" },
@@ -27,7 +31,11 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/" element={<Navigate to="/login" replace />} />
+
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+
         <Route element={<Layout navigation={navigation} />}>
           <Route path="/dashboard" element={<Dashboard stats={stats} />} />
           <Route path="/profile" element={<Profile />} />
@@ -36,7 +44,8 @@ function App() {
           <Route path="/resume" element={<Resume />} />
           <Route path="/settings" element={<Settings />} />
         </Route>
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
   );
