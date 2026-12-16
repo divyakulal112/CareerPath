@@ -29,8 +29,12 @@ CREATE TABLE IF NOT EXISTS public.resume_analyses (
   target_role text,
   career_match jsonb,
   ai_feedback_status text NOT NULL DEFAULT 'unconfigured',
+  gemini_analysis jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.resume_analyses
+  ADD COLUMN IF NOT EXISTS gemini_analysis jsonb;
 
 -- 3. Enable Row Level Security
 ALTER TABLE public.resumes ENABLE ROW LEVEL SECURITY;

@@ -57,6 +57,7 @@ class Settings(BaseModel):
 
     ai_provider: str = Field(default="")
     ai_api_key: str = Field(default="", repr=False)
+    ai_model: str = Field(default="gemini-3.5-flash-lite")
 
     @field_validator("port")
     @classmethod
@@ -88,6 +89,7 @@ def get_settings() -> Settings:
         host=os.getenv("HOST", "127.0.0.1"),
         port=port,
         allowed_origins=_parse_origins(os.getenv("ALLOWED_ORIGINS")),
-        ai_provider=os.getenv("AI_PROVIDER", ""),
-        ai_api_key=os.getenv("AI_API_KEY", ""),
+        ai_provider=os.getenv("AI_PROVIDER", "").strip(),
+        ai_api_key=os.getenv("AI_API_KEY", "").strip(),
+        ai_model=os.getenv("AI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
     )

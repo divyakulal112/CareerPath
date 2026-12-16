@@ -1454,3 +1454,224 @@
     justify-content: center;
   }
 }
+
+
+/* ---------- Gemini AI Career Analysis Section ---------- */
+.rm-section-divider-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.rm-section-tag {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #6b54b8;
+  margin-bottom: 3px;
+}
+
+.rm-section-banner-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px 4px;
+}
+
+.rm-section-banner-label h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #1f1d33;
+}
+
+.rm-status-pill.is-error {
+  background: #fff2f4;
+  color: #b4314c;
+  border: 1px solid #f7c7d1;
+}
+
+.rm-gemini-section {
+  border-color: #dfd6fb;
+  background: linear-gradient(180deg, #ffffff 0%, #fcfbff 100%);
+}
+
+.rm-gemini-fallback {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #f8f6ff;
+  border: 1px solid #e4dcfb;
+  color: #4f4870;
+}
+
+.rm-gemini-fallback.is-failed {
+  background: #fff4f6;
+  border-color: #f7c7d1;
+  color: #9e2740;
+}
+
+.rm-gemini-fallback strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 3px;
+}
+
+.rm-gemini-fallback p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rm-gemini-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rm-gemini-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.rm-gemini-box {
+  padding: 16px;
+  border-radius: 14px;
+  background: #faf9ff;
+  border: 1px solid #ece7fa;
+}
+
+.rm-gemini-box h4 {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #241f3f;
+}
+
+.rm-gemini-box p {
+  margin: 0;
+  font-size: 13px;
+  color: #484366;
+  line-height: 1.6;
+}
+
+.rm-sub-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+  color: #746d94;
+  margin-bottom: 5px;
+}
+
+.rm-gemini-subblock {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rm-project-critique-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rm-project-critique-card {
+  padding: 14px;
+  border-radius: 13px;
+  background: #ffffff;
+  border: 1px solid #eae5f8;
+}
+
+.rm-project-critique-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.rm-project-critique-head strong {
+  font-size: 13.5px;
+  color: #1f1d33;
+}
+
+.rm-project-critique-card p {
+  margin: 0;
+  font-size: 13px;
+  color: #4f4a6b;
+  line-height: 1.55;
+}
+
+.rm-rewrite-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rm-rewrite-card {
+  padding: 15px 16px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #ece7fa;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rm-rewrite-quote blockquote {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 3px solid #d4942a;
+  background: #fffaf0;
+  border-radius: 0 8px 8px 0;
+  font-size: 13px;
+  color: #3f3622;
+}
+
+.rm-rewrite-card p {
+  margin: 0;
+  font-size: 13px;
+  color: #464164;
+  line-height: 1.55;
+}
+
+.rm-rewrite-suggestion {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f5f2ff;
+  border: 1px solid #e3dafb;
+}
+
+.rm-callout-list.is-emerald li {
+  background: #eefaf3;
+  border: 1px solid #c5ecd6;
+}
+
+.rm-role-suitability-box {
+  background: linear-gradient(135deg, #f8f6ff, #f2f7ff);
+  border-color: #dfd6fb;
+}
+
+@media (max-width: 860px) {
+  .rm-gemini-summary-grid,
+  .rm-project-critique-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rm-gemini-fallback.is-processing {
+  background: linear-gradient(135deg, #f3efff, #eef5ff);
+  border-color: #d6cbf8;
+  color: #3f3668;
+}

@@ -11,6 +11,7 @@ from app.schemas.resume import (
     AnalysisListResponse,
     AnalysisSingleResponse,
     CareerMatchRequest,
+    ResumeAnalysisJobResponse,
     ResumeAnalysisResponse,
     ResumeCreate,
     ResumeDeleteResponse,
@@ -21,6 +22,7 @@ from app.schemas.resume import (
     RoleMatchResponse,
     SaveAnalysisRequest,
 )
+from app.services.resume_jobs import create_analysis_job, get_analysis_job
 from app.services.resume_parser import (
     MAX_PDF_BYTES,
     match_resume_to_role,
@@ -127,6 +129,70 @@ async def analyze_resume(
     return ResumeAnalysisResponse(
         message="Resume analyzed successfully",
         data=result,
+    )
+
+
+@router.post(
+    "/analyze-async",
+    response_model=ResumeAnalysisJobResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def start_resume_analysis_job(
+    file: UploadFile = File(...),
+    target_role: Optional[str] = Form(default=None),
+    current_user: AuthenticatedUser = Depends(require_student),
+) -> ResumeAnalysisJobResponse:
+    """Extract PDF immediately and run Gemini contextual critique as a background job."""
+    file_name = file.filename or "resume.pdf"
+    content_type = (file.content_type or "").lower()
+    if not file_name.lower().endswith(".pdf") and content_type not in {
+        "application/pdf",
+        "application/octet-stream",
+        "",
+    }:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only PDF files (.pdf) are supported for resume analysis.",
+        )
+
+    file_bytes = await file.read(MAX_PDF_BYTES + 1)
+    if not file_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded PDF file is empty.",
+        )
+    if len(file_bytes) > MAX_PDF_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="PDF file exceeds the 5 MB size limit.",
+        )
+
+    job = create_analysis_job(
+        current_user=current_user,
+        file_name=file_name,
+        file_bytes=file_bytes,
+        target_role=target_role,
+    )
+    return ResumeAnalysisJobResponse(
+        message=(
+            "Existing analysis job is already in progress"
+            if job.deduplicated
+            else "Resume analysis job started"
+        ),
+        data=job,
+    )
+
+
+@router.get("/analyze/jobs/{job_id}", response_model=ResumeAnalysisJobResponse)
+def poll_resume_analysis_job(
+    job_id: UUID,
+    current_user: AuthenticatedUser = Depends(require_student),
+) -> ResumeAnalysisJobResponse:
+    """Poll status and retrieve results for an owned background resume analysis job."""
+    job = get_analysis_job(current_user, str(job_id))
+    return ResumeAnalysisJobResponse(
+        message=f"Analysis job status: {job.status}",
+        data=job,
     )
 
 

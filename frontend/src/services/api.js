@@ -483,3 +483,46 @@ export async function deleteResumeAnalysis(analysisId, accessToken) {
 
   return response.json();
 }
+
+
+export async function startResumeAnalysisJob(file, targetRole, accessToken) {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (targetRole && targetRole.trim()) {
+    formData.append("target_role", targetRole.trim());
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/resumes/analyze-async`, {
+    method: "POST",
+    headers: authHeaders(accessToken),
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to start PDF resume analysis.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function getResumeAnalysisJob(jobId, accessToken, options = {}) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/resumes/analyze/jobs/${jobId}`,
+    {
+      headers: authHeaders(accessToken),
+      signal: options.signal,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to check resume analysis status.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}

@@ -195,6 +195,66 @@ class CareerMatchResult(BaseModel):
     )
 
 
+class GeminiWeakStatement(BaseModel):
+    original_text: str = Field(
+        default="",
+        description="Exact bullet, phrase, or section snippet from the resume that needs improvement.",
+    )
+    issue: str = Field(
+        default="",
+        description="Why this statement is weak, vague, or under-evidenced.",
+    )
+    evidence_needed: str = Field(
+        default="",
+        description="What truthful evidence, context, or measurable outcome the student should add.",
+    )
+    suggested_rewrite: str = Field(
+        default="",
+        description="Truthful improved phrasing without inventing metrics or experience.",
+    )
+
+
+class GeminiProjectAssessment(BaseModel):
+    project_name: str = ""
+    relevance: str = ""
+    feedback: str = ""
+
+
+class GeminiSkillEvidence(BaseModel):
+    technical_skills_demonstrated: List[str] = Field(default_factory=list)
+    soft_skills_demonstrated: List[str] = Field(default_factory=list)
+    evidence_summary: str = ""
+
+
+class GeminiRoleSuitability(BaseModel):
+    target_role: str = ""
+    suitability_summary: str = ""
+    key_skill_gaps: List[str] = Field(default_factory=list)
+    missing_role_information: List[str] = Field(default_factory=list)
+    role_specific_recommendations: List[str] = Field(default_factory=list)
+
+
+class GeminiResumeCritique(BaseModel):
+    overall_summary: str = ""
+    ats_readability_feedback: str = ""
+    education_and_experience_feedback: str = ""
+    skills_analysis: GeminiSkillEvidence = Field(default_factory=GeminiSkillEvidence)
+    project_assessments: List[GeminiProjectAssessment] = Field(default_factory=list)
+    weak_or_vague_statements: List[GeminiWeakStatement] = Field(default_factory=list)
+    strengths: List[str] = Field(default_factory=list)
+    areas_for_improvement: List[str] = Field(default_factory=list)
+    role_suitability: GeminiRoleSuitability = Field(default_factory=GeminiRoleSuitability)
+
+
+class GeminiAnalysisBlock(BaseModel):
+    status: Literal["queued", "processing", "succeeded", "failed", "unconfigured"] = "unconfigured"
+    provider: str = "gemini"
+    model: Optional[str] = None
+    duration_ms: Optional[int] = None
+    error_message: Optional[str] = None
+    critique: Optional[GeminiResumeCritique] = None
+
+
 class ResumeAnalysisResult(BaseModel):
     file_name: str
     storage_path: Optional[str] = None
@@ -206,6 +266,7 @@ class ResumeAnalysisResult(BaseModel):
     career_match: Optional[CareerMatchResult] = None
     ai_feedback_status: str = "unconfigured"
     ai_feedback_note: str = ""
+    gemini_analysis: GeminiAnalysisBlock = Field(default_factory=GeminiAnalysisBlock)
 
 
 class ResumeAnalysisResponse(BaseModel):
@@ -224,6 +285,7 @@ class SaveAnalysisRequest(BaseModel):
     target_role: Optional[str] = None
     career_match: Optional[CareerMatchResult] = None
     ai_feedback_status: str = "unconfigured"
+    gemini_analysis: Optional[GeminiAnalysisBlock] = None
 
 
 class SavedAnalysisData(BaseModel):
@@ -239,6 +301,7 @@ class SavedAnalysisData(BaseModel):
     target_role: Optional[str] = None
     career_match: Optional[CareerMatchResult] = None
     ai_feedback_status: str = "unconfigured"
+    gemini_analysis: Optional[GeminiAnalysisBlock] = None
     created_at: Optional[str] = None
 
 
@@ -255,3 +318,26 @@ class AnalysisSingleResponse(BaseModel):
 class RoleMatchResponse(BaseModel):
     message: str
     data: CareerMatchResult
+
+
+ResumeJobStatus = Literal["queued", "processing", "completed", "failed"]
+
+
+class ResumeAnalysisJobData(BaseModel):
+    job_id: str
+    status: ResumeJobStatus
+    deduplicated: bool = False
+    file_name: str
+    target_role: Optional[str] = None
+    created_at: str
+    started_at: Optional[str] = None
+    completed_at: Optional[str] = None
+    gemini_duration_ms: Optional[int] = None
+    total_duration_ms: Optional[int] = None
+    error_message: Optional[str] = None
+    result: Optional[ResumeAnalysisResult] = None
+
+
+class ResumeAnalysisJobResponse(BaseModel):
+    message: str
+    data: ResumeAnalysisJobData

@@ -16,15 +16,16 @@ import ResumeAnalyzer from "../components/resume/ResumeAnalyzer";
 import ResumePreview from "../components/resume/ResumePreview";
 import { useAuth } from "../context/AuthContext";
 import {
-  analyzeResumePdf,
   createResume,
   deleteResume,
   deleteResumeAnalysis,
   exportResumePdf,
   getMyResumeAnalyses,
   getMyResumes,
+  getResumeAnalysisJob,
   matchResumeToRole,
   saveResumeAnalysis,
+  startResumeAnalysisJob,
   updateResume,
 } from "../services/api";
 import {
@@ -63,6 +64,7 @@ function Resume() {
   // Analyzer & Matcher state
   const [latestAnalysis, setLatestAnalysis] = useState(null);
   const [analyzingPdf, setAnalyzingPdf] = useState(false);
+  const [activeJobId, setActiveJobId] = useState(null);
   const [savingAnalysis, setSavingAnalysis] = useState(false);
   const [matchResult, setMatchResult] = useState(null);
   const [matchingRole, setMatchingRole] = useState(false);
@@ -228,23 +230,104 @@ function Resume() {
     }
   }
 
+  useEffect(() => {
+    if (!activeJobId || !accessToken) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    let cancelled = false;
+    let timerId = null;
+
+    async function pollJob() {
+      try {
+        const job = await getResumeAnalysisJob(activeJobId, accessToken, {
+          signal: controller.signal,
+        });
+        if (cancelled) return;
+
+        if (job.result) {
+          setLatestAnalysis(job.result);
+          if (job.result.career_match) {
+            setMatchResult(job.result.career_match);
+          }
+        }
+
+        if (job.status === "completed") {
+          setActiveJobId(null);
+          const geminiStatus = job.result?.gemini_analysis?.status;
+          if (geminiStatus === "succeeded") {
+            setStatusMessage("Google Gemini resume analysis completed.");
+          } else if (geminiStatus === "failed") {
+            setStatusMessage(
+              "Structural PyMuPDF checks are ready. Google Gemini could not complete the AI critique."
+            );
+          } else {
+            setStatusMessage("Resume analysis completed.");
+          }
+          return;
+        }
+
+        if (job.status === "failed") {
+          setActiveJobId(null);
+          setPageError(
+            job.error_message ||
+              "Background Gemini analysis failed. Structural PyMuPDF checks remain available."
+          );
+          return;
+        }
+
+        timerId = window.setTimeout(pollJob, 2500);
+      } catch (err) {
+        if (!cancelled && err.name !== "AbortError") {
+          setActiveJobId(null);
+          setPageError(
+            err.message || "Lost connection while checking resume analysis status."
+          );
+        }
+      }
+    }
+
+    timerId = window.setTimeout(pollJob, 2000);
+
+    return () => {
+      cancelled = true;
+      if (timerId) window.clearTimeout(timerId);
+      controller.abort();
+    };
+  }, [activeJobId, accessToken]);
+
   async function handleAnalyzePdf(file, targetRole) {
-    if (!accessToken) return;
+    if (!accessToken || analyzingPdf || activeJobId) return;
     setAnalyzingPdf(true);
     setPageError("");
     setStatusMessage("");
 
     try {
-      const result = await analyzeResumePdf(file, targetRole, accessToken);
-      setLatestAnalysis(result);
-      if (result.career_match) {
-        setMatchResult(result.career_match);
+      const job = await startResumeAnalysisJob(file, targetRole, accessToken);
+      if (job.result) {
+        setLatestAnalysis(job.result);
+        if (job.result.career_match) {
+          setMatchResult(job.result.career_match);
+        }
       }
-      setStatusMessage(
-        "PDF analyzed with PyMuPDF. Review your extracted sections and suggestions below."
-      );
+
+      if (job.status === "queued" || job.status === "processing") {
+        setActiveJobId(job.job_id);
+        setStatusMessage(
+          job.deduplicated
+            ? "An analysis for this resume is already running in the background."
+            : "PDF extracted with PyMuPDF. Gemini AI critique is running in the background..."
+        );
+      } else if (job.status === "failed") {
+        setPageError(
+          job.error_message || "Resume analysis could not be completed."
+        );
+      } else {
+        setStatusMessage("Resume analysis completed.");
+      }
     } catch (err) {
-      setPageError(err.message || "Unable to analyze PDF resume.");
+      setPageError(err.message || "Unable to start PDF resume analysis.");
     } finally {
       setAnalyzingPdf(false);
     }
@@ -268,6 +351,7 @@ function Resume() {
         target_role: latestAnalysis.career_match?.target_role || null,
         career_match: latestAnalysis.career_match || null,
         ai_feedback_status: latestAnalysis.ai_feedback_status || "unconfigured",
+        gemini_analysis: latestAnalysis.gemini_analysis || null,
       };
       const saved = await saveResumeAnalysis(payload, accessToken);
       setSavedAnalyses((prev) => [saved, ...prev]);
@@ -379,7 +463,7 @@ function Resume() {
         savedAnalysesCount={savedAnalyses.length}
         activeTemplate={template}
         latestAnalysis={latestAnalysis}
-        analyzing={analyzingPdf}
+        analyzing={analyzingPdf || Boolean(activeJobId)}
         onAnalyzePdf={handleAnalyzePdf}
         onOpenAnalyzerTab={() => setActiveTab("analyzer")}
       />

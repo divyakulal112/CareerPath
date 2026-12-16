@@ -6,18 +6,287 @@ import {
   Clock,
   Eye,
   FileSearch,
+  FolderGit2,
   Globe,
   Info,
   Lightbulb,
   Loader2,
   Mail,
+  PenLine,
   Phone,
   ShieldAlert,
+  Sparkles,
+  Target,
   Trash2,
   User,
+  XCircle,
 } from "lucide-react";
 import { formatShortDate } from "../../utils/resumeHelpers";
 import CareerMatcher from "./CareerMatcher";
+
+function GeminiAnalysisSection({ gemini }) {
+  const status = gemini?.status || "unconfigured";
+  const critique = gemini?.critique || null;
+  const isInProgress = status === "queued" || status === "processing";
+
+  return (
+    <section className="rm-card rm-gemini-section" aria-label="Gemini AI Career Analysis">
+      <div className="rm-section-divider-head">
+        <div className="rm-card-title-group">
+          <span className="rm-icon-badge rm-icon-lavender">
+            <Sparkles size={18} />
+          </span>
+          <div>
+            <span className="rm-section-tag">SECTION B • CONTEXTUAL LLM INTELLIGENCE</span>
+            <h2>Gemini AI Career Analysis</h2>
+            <p>
+              Contextual critique grounded strictly in your resume text and target role.
+            </p>
+          </div>
+        </div>
+
+        <span
+          className={`rm-status-pill ${
+            status === "succeeded"
+              ? "is-ready"
+              : isInProgress
+              ? "is-loading"
+              : status === "failed"
+              ? "is-error"
+              : "is-idle"
+          }`}
+        >
+          {status === "succeeded"
+            ? `Gemini Succeeded (${gemini.model || "gemini"})`
+            : isInProgress
+            ? `Analyzing in background (${gemini.model || "gemini"})...`
+            : status === "failed"
+            ? "Gemini Analysis Failed"
+            : "Gemini Not Configured"}
+        </span>
+      </div>
+
+      {isInProgress ? (
+        <div className="rm-gemini-fallback is-processing" role="status" aria-live="polite">
+          <Loader2 size={20} className="rm-spin" />
+          <div>
+            <strong>Google Gemini is analyzing your resume in the background</strong>
+            <p>
+              Checking project evidence, weak statements, and role suitability.
+              Deterministic PyMuPDF structural checks are already available below—this
+              section will update automatically when Gemini finishes.
+            </p>
+          </div>
+        </div>
+      ) : status !== "succeeded" || !critique ? (
+        <div className={`rm-gemini-fallback ${status === "failed" ? "is-failed" : ""}`}>
+          {status === "failed" ? <XCircle size={18} /> : <ShieldAlert size={18} />}
+          <div>
+            <strong>
+              {status === "failed"
+                ? "Google Gemini could not complete this analysis"
+                : "Google Gemini is not active for this analysis"}
+            </strong>
+            <p>
+              {gemini?.error_message ||
+                "Configure AI_PROVIDER=gemini, AI_API_KEY, and AI_MODEL in backend/.env to enable contextual Gemini analysis."}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="rm-gemini-content">
+          {/* Overall Quality & ATS/Education */}
+          <div className="rm-gemini-summary-grid">
+            <div className="rm-gemini-box">
+              <h4>Overall Resume Quality &amp; Clarity</h4>
+              <p>{critique.overall_summary}</p>
+            </div>
+            <div className="rm-gemini-box">
+              <h4>ATS Readability &amp; Structure</h4>
+              <p>{critique.ats_readability_feedback}</p>
+            </div>
+          </div>
+
+          {critique.education_and_experience_feedback && (
+            <div className="rm-gemini-box">
+              <h4>Education &amp; Experience Review</h4>
+              <p>{critique.education_and_experience_feedback}</p>
+            </div>
+          )}
+
+          {/* Skills Demonstrated by Evidence */}
+          {critique.skills_analysis && (
+            <div className="rm-gemini-box">
+              <h4>Skills Demonstrated by Evidence</h4>
+              {critique.skills_analysis.evidence_summary && (
+                <p>{critique.skills_analysis.evidence_summary}</p>
+              )}
+              <div className="rm-analyzer-grid rm-mt-sm">
+                <div>
+                  <span className="rm-sub-label">Technical Skills Evidenced</span>
+                  <div className="rm-chip-list">
+                    {(critique.skills_analysis.technical_skills_demonstrated || []).length > 0 ? (
+                      critique.skills_analysis.technical_skills_demonstrated.map((skill) => (
+                        <span key={skill} className="rm-chip rm-chip-lavender">
+                          {skill}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="rm-muted-note">None clearly evidenced.</span>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <span className="rm-sub-label">Soft Skills Evidenced</span>
+                  <div className="rm-chip-list">
+                    {(critique.skills_analysis.soft_skills_demonstrated || []).length > 0 ? (
+                      critique.skills_analysis.soft_skills_demonstrated.map((skill) => (
+                        <span key={skill} className="rm-chip rm-chip-success">
+                          {skill}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="rm-muted-note">None clearly evidenced.</span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Project Assessments */}
+          {critique.project_assessments?.length > 0 && (
+            <div className="rm-gemini-subblock">
+              <div className="rm-finding-title">
+                <FolderGit2 size={15} className="rm-tone-lavender" />
+                <h4>Project Relevance &amp; Execution Critique</h4>
+              </div>
+              <div className="rm-project-critique-grid">
+                {critique.project_assessments.map((proj, idx) => (
+                  <div className="rm-project-critique-card" key={`gp-${idx}`}>
+                    <div className="rm-project-critique-head">
+                      <strong>{proj.project_name || `Project ${idx + 1}`}</strong>
+                      {proj.relevance && (
+                        <span className="rm-count-badge">{proj.relevance}</span>
+                      )}
+                    </div>
+                    <p>{proj.feedback}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Weak or Vague Statements + Truthful Rewrites */}
+          {critique.weak_or_vague_statements?.length > 0 && (
+            <div className="rm-gemini-subblock">
+              <div className="rm-finding-title">
+                <PenLine size={15} className="rm-tone-amber" />
+                <h4>Weak or Vague Statements &amp; Truthful Rewrite Suggestions</h4>
+              </div>
+              <div className="rm-rewrite-stack">
+                {critique.weak_or_vague_statements.map((item, idx) => (
+                  <div className="rm-rewrite-card" key={`weak-${idx}`}>
+                    <div className="rm-rewrite-quote">
+                      <span className="rm-sub-label">Identified Resume Line</span>
+                      <blockquote>&ldquo;{item.original_text}&rdquo;</blockquote>
+                    </div>
+                    <p>
+                      <strong>Why it needs work:</strong> {item.issue}
+                    </p>
+                    <p>
+                      <strong>Truthful evidence to add:</strong> {item.evidence_needed}
+                    </p>
+                    <div className="rm-rewrite-suggestion">
+                      <span className="rm-sub-label">Truthful Rewrite Direction</span>
+                      <p>{item.suggested_rewrite}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Strengths & Areas for Improvement */}
+          <div className="rm-analyzer-grid">
+            <div className="rm-gemini-box">
+              <h4>Key Strengths</h4>
+              <ul className="rm-callout-list is-emerald">
+                {(critique.strengths || []).map((item, idx) => (
+                  <li key={`str-${idx}`}>{item}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="rm-gemini-box">
+              <h4>Areas for Improvement</h4>
+              <ul className="rm-callout-list is-amber">
+                {(critique.areas_for_improvement || []).map((item, idx) => (
+                  <li key={`imp-${idx}`}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {/* Role-Specific Suitability & Recommendations */}
+          {critique.role_suitability && (
+            <div className="rm-gemini-box rm-role-suitability-box">
+              <div className="rm-finding-title">
+                <Target size={15} className="rm-tone-lavender" />
+                <h4>
+                  Role Suitability:{" "}
+                  {critique.role_suitability.target_role || "Target Role"}
+                </h4>
+              </div>
+              <p>{critique.role_suitability.suitability_summary}</p>
+
+              <div className="rm-analyzer-grid rm-mt-sm">
+                <div>
+                  <span className="rm-sub-label">Role Skill Gaps</span>
+                  <div className="rm-chip-list">
+                    {(critique.role_suitability.key_skill_gaps || []).length > 0 ? (
+                      critique.role_suitability.key_skill_gaps.map((gap) => (
+                        <span key={gap} className="rm-chip rm-chip-danger">
+                          {gap}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="rm-muted-note">No major skill gaps flagged.</span>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <span className="rm-sub-label">Missing Role-Relevant Information</span>
+                  {(critique.role_suitability.missing_role_information || []).length > 0 ? (
+                    <ul className="rm-bullet-list">
+                      {critique.role_suitability.missing_role_information.map((m, i) => (
+                        <li key={`mri-${i}`}>{m}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="rm-muted-note">No major role-specific omissions detected.</p>
+                  )}
+                </div>
+              </div>
+
+              {critique.role_suitability.role_specific_recommendations?.length > 0 && (
+                <div className="rm-mt-sm">
+                  <span className="rm-sub-label">Role-Specific Recommendations</span>
+                  <ul className="rm-callout-list is-lavender">
+                    {critique.role_suitability.role_specific_recommendations.map(
+                      (rec, idx) => (
+                        <li key={`rsr-${idx}`}>{rec}</li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
 
 function ResumeAnalyzer({
   latestAnalysis,
@@ -36,6 +305,16 @@ function ResumeAnalyzer({
   const extracted = latestAnalysis?.extracted_data;
   const contact = extracted?.contact || {};
   const analyzedSkills = extracted?.skills || [];
+  const geminiBlock = latestAnalysis?.gemini_analysis || {
+    status:
+      latestAnalysis?.ai_feedback_status === "succeeded"
+        ? "succeeded"
+        : latestAnalysis?.ai_feedback_status === "failed"
+        ? "failed"
+        : "unconfigured",
+    error_message: latestAnalysis?.ai_feedback_note || "",
+    critique: null,
+  };
 
   return (
     <div className="rm-workspace-stack">
@@ -47,8 +326,8 @@ function ResumeAnalyzer({
           <h3>No PDF Resume Analyzed Yet</h3>
           <p>
             Upload a PDF resume in the overview card above and click{" "}
-            <strong>Analyze PDF</strong> to inspect extracted sections, missing
-            details, and improvement suggestions.
+            <strong>Analyze PDF</strong> to run Structural PyMuPDF Checks and
+            Google Gemini AI Career Analysis.
           </p>
         </section>
       ) : (
@@ -66,12 +345,6 @@ function ResumeAnalyzer({
                   ? "Stored securely in your private Supabase resume bucket."
                   : "Extracted via PyMuPDF (private storage bucket not yet initialized in Supabase)."}
               </p>
-              {latestAnalysis.ai_feedback_note && (
-                <div className="rm-ai-notice">
-                  <ShieldAlert size={15} />
-                  <span>{latestAnalysis.ai_feedback_note}</span>
-                </div>
-              )}
             </div>
 
             {!latestAnalysis.id && (
@@ -79,7 +352,11 @@ function ResumeAnalyzer({
                 type="button"
                 className="rm-btn rm-btn-primary"
                 onClick={onSaveAnalysis}
-                disabled={savingAnalysis}
+                disabled={
+                  savingAnalysis ||
+                  geminiBlock.status === "queued" ||
+                  geminiBlock.status === "processing"
+                }
               >
                 {savingAnalysis ? (
                   <>
@@ -95,6 +372,17 @@ function ResumeAnalyzer({
               </button>
             )}
           </section>
+
+          {/* SECTION B: GEMINI AI CAREER ANALYSIS */}
+          <GeminiAnalysisSection gemini={geminiBlock} />
+
+          {/* SECTION A: STRUCTURAL RESUME CHECKS (Deterministic PyMuPDF) */}
+          <div className="rm-section-banner-label">
+            <span className="rm-section-tag">
+              SECTION A • DETERMINISTIC PYMUPDF CHECKS
+            </span>
+            <h3>Structural Resume Checks</h3>
+          </div>
 
           <div className="rm-analyzer-grid">
             <section className="rm-card">
@@ -192,8 +480,8 @@ function ResumeAnalyzer({
                     <Lightbulb size={18} />
                   </span>
                   <div>
-                    <h2>Review Findings & Suggestions</h2>
-                    <p>Structural checks to improve ATS clarity and completeness.</p>
+                    <h2>Formatting &amp; Missing Section Checks</h2>
+                    <p>Deterministic rule-based checks on structure and completeness.</p>
                   </div>
                 </div>
               </div>
@@ -222,7 +510,7 @@ function ResumeAnalyzer({
               <div className="rm-finding-group">
                 <div className="rm-finding-title">
                   <Info size={15} className="rm-tone-blue" />
-                  <h4>Unclear or Weak Areas</h4>
+                  <h4>Formatting &amp; Clarity Checks</h4>
                 </div>
                 {latestAnalysis.unclear_items?.length > 0 ? (
                   <ul className="rm-callout-list is-amber">
@@ -233,7 +521,7 @@ function ResumeAnalyzer({
                 ) : (
                   <p className="rm-good-note">
                     <CheckCircle2 size={15} />
-                    No major clarity issues detected.
+                    No major structural clarity issues detected.
                   </p>
                 )}
               </div>
@@ -241,7 +529,7 @@ function ResumeAnalyzer({
               <div className="rm-finding-group">
                 <div className="rm-finding-title">
                   <Lightbulb size={15} className="rm-tone-lavender" />
-                  <h4>Improvement Suggestions</h4>
+                  <h4>Structural Suggestions</h4>
                 </div>
                 <ul className="rm-callout-list is-lavender">
                   {(latestAnalysis.suggestions || []).map((tip, idx) => (
@@ -270,7 +558,7 @@ function ResumeAnalyzer({
             </span>
             <div>
               <h2>Saved Analysis History ({savedAnalyses.length})</h2>
-              <p>Revisit or remove previously saved PyMuPDF analysis snapshots.</p>
+              <p>Revisit or remove previously saved resume analysis snapshots.</p>
             </div>
           </div>
         </div>
@@ -289,7 +577,9 @@ function ResumeAnalyzer({
                   <span>
                     {formatShortDate(item.created_at)} •{" "}
                     {item.extracted_data?.skills?.length || 0} skills •{" "}
-                    {item.missing_sections?.length || 0} missing sections
+                    {item.ai_feedback_status === "succeeded"
+                      ? "Gemini AI included"
+                      : "Structural checks"}
                     {item.target_role ? ` • Role: ${item.target_role}` : ""}
                   </span>
                 </div>
