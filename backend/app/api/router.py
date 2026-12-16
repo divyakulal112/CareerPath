@@ -2,9 +2,11 @@
 
 from fastapi import APIRouter
 
+from app.api.routes.applications import router as applications_router
 from app.api.routes.career import router as career_router
 from app.api.routes.career_goals import router as career_goals_router
 from app.api.routes.health import router as health_router
+from app.api.routes.opportunities import router as opportunities_router
 from app.api.routes.profiles import router as profiles_router
 from app.api.routes.resumes import router as resumes_router
 from app.api.routes.skills import router as skills_router
@@ -16,3 +18,5 @@ api_router.include_router(profiles_router)
 api_router.include_router(skills_router)
 api_router.include_router(career_goals_router)
 api_router.include_router(resumes_router)
+api_router.include_router(opportunities_router)
+api_router.include_router(applications_router)

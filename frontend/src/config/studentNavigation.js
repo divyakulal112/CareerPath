@@ -22,7 +22,6 @@ export const STUDENT_NAV_SECTIONS = [
         label: "Career Explorer",
         path: "/career-explorer",
         icon: "explorer",
-        comingSoon: true,
       },
       { label: "Learning Roadmap", path: "/learning-roadmap", icon: "roadmap" },
     ],
@@ -50,7 +49,6 @@ export const STUDENT_NAV_SECTIONS = [
         label: "Application Tracker",
         path: "/applications",
         icon: "applications",
-        comingSoon: true,
       },
       {
         label: "Achievements",
@@ -75,19 +73,6 @@ export const STUDENT_NAV_SECTIONS = [
 /** Placeholder content for modules that are planned but not implemented. */
 export const COMING_SOON_PAGES = [
   {
-    path: "/career-explorer",
-    title: "Career Explorer",
-    eyebrow: "CAREER DEVELOPMENT",
-    icon: "explorer",
-    description:
-      "Explore career paths, typical responsibilities, and the skills each role requires.",
-    capabilities: [
-      "Browse career paths by industry and role",
-      "Compare required skills with your current profile",
-      "Save roles you want to pursue",
-    ],
-  },
-  {
     path: "/mock-interviews",
     title: "Mock Interviews",
     eyebrow: "CAREER TOOLS",
@@ -98,19 +83,6 @@ export const COMING_SOON_PAGES = [
       "Role-specific practice questions",
       "Session history and preparation notes",
       "Interview scheduling reminders",
-    ],
-  },
-  {
-    path: "/applications",
-    title: "Application Tracker",
-    eyebrow: "MY ACTIVITY",
-    icon: "applications",
-    description:
-      "Keep track of every job and internship application in one place.",
-    capabilities: [
-      "Log applications with company, role, and status",
-      "Track interview stages and follow-ups",
-      "See recent activity on your dashboard",
     ],
   },
   {

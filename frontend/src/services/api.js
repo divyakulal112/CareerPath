@@ -1,3 +1,5 @@
+import { supabase } from "../lib/supabase";
+
 const API_BASE_URL = "http://127.0.0.1:8000";
 
 async function parseErrorMessage(response, fallbackMessage) {
@@ -27,6 +29,85 @@ function authHeaders(accessToken, includeJson = false) {
     headers["Content-Type"] = "application/json";
   }
   return headers;
+}
+
+/**
+ * Retrieve the latest valid Supabase access token, refreshing automatically
+ * if the active session is expired or within 60 seconds of expiry.
+ */
+async function resolveAccessToken(explicitToken = null, forceRefresh = false) {
+  if (supabase) {
+    try {
+      if (forceRefresh) {
+        const { data } = await supabase.auth.refreshSession();
+        if (data?.session?.access_token) {
+          return data.session.access_token;
+        }
+      }
+
+      const { data } = await supabase.auth.getSession();
+      const currentSession = data?.session;
+      if (currentSession?.access_token) {
+        const expiresAtMs = (currentSession.expires_at ?? 0) * 1000;
+        const isExpiringSoon =
+          expiresAtMs > 0 && expiresAtMs - Date.now() < 60_000;
+
+        if (isExpiringSoon) {
+          const { data: refreshed } = await supabase.auth.refreshSession();
+          if (refreshed?.session?.access_token) {
+            return refreshed.session.access_token;
+          }
+        }
+        return currentSession.access_token;
+      }
+    } catch {
+      // Fall back to explicit token if session lookup fails
+    }
+  }
+
+  return explicitToken || null;
+}
+
+/**
+ * Reusable authenticated fetch helper that automatically attaches the latest
+ * Supabase Bearer access token and retries once after a session refresh on 401.
+ */
+export async function authenticatedFetch(
+  path,
+  {
+    method = "GET",
+    body = undefined,
+    json = false,
+    accessToken = null,
+    signal = undefined,
+  } = {}
+) {
+  const token = await resolveAccessToken(accessToken, false);
+  if (!token) {
+    throw new Error("Authentication required. Please sign in to continue.");
+  }
+
+  const buildInit = (bearer) => ({
+    method,
+    headers: authHeaders(bearer, json),
+    body: json && body !== undefined ? JSON.stringify(body) : body,
+    signal,
+  });
+
+  let response = await fetch(`${API_BASE_URL}${path}`, buildInit(token));
+
+  if (response.status === 401 && supabase) {
+    const refreshedToken = await resolveAccessToken(null, true);
+    if (refreshedToken && refreshedToken !== token) {
+      response = await fetch(`${API_BASE_URL}${path}`, buildInit(refreshedToken));
+    }
+  }
+
+  if (response.status === 401) {
+    throw new Error("Your session has expired. Please sign in again.");
+  }
+
+  return response;
 }
 
 // Existing Career API
@@ -525,4 +606,129 @@ export async function getResumeAnalysisJob(jobId, accessToken, options = {}) {
 
   const result = await response.json();
   return result.data;
+}
+
+
+// Authenticated Career Explorer Opportunities API (Youth4work via FastAPI)
+export async function getOpportunities(params = {}, options = {}) {
+  const searchParams = new URLSearchParams();
+  if (params.query && params.query.trim()) {
+    searchParams.set("query", params.query.trim());
+  }
+  if (params.city && params.city.trim()) {
+    searchParams.set("city", params.city.trim());
+  }
+  if (params.type && params.type.trim()) {
+    searchParams.set("type", params.type.trim());
+  }
+  if (params.page) {
+    searchParams.set("page", String(params.page));
+  }
+
+  const queryString = searchParams.toString();
+  const path = queryString
+    ? `/api/opportunities?${queryString}`
+    : "/api/opportunities";
+
+  const response = await authenticatedFetch(path, {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(
+        response,
+        "Failed to load opportunities from Career Explorer."
+      )
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+
+// Authenticated Student Application Tracker APIs
+export async function getMyApplications(options = {}) {
+  const query = options.status
+    ? `?status=${encodeURIComponent(options.status)}`
+    : "";
+  const response = await authenticatedFetch(`/api/applications/me${query}`, {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load your applications.")
+    );
+  }
+
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function createApplication(payload, options = {}) {
+  const response = await authenticatedFetch("/api/applications", {
+    method: "POST",
+    body: payload,
+    json: true,
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    const message = await parseErrorMessage(
+      response,
+      "Failed to save application."
+    );
+    const err = new Error(message);
+    err.status = response.status;
+    throw err;
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function updateApplication(applicationId, payload, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/applications/${applicationId}`,
+    {
+      method: "PATCH",
+      body: payload,
+      json: true,
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to update application.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function deleteApplication(applicationId, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/applications/${applicationId}`,
+    {
+      method: "DELETE",
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to delete application.")
+    );
+  }
+
+  return response.json();
 }

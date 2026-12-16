@@ -12,6 +12,8 @@ import Dashboard from "./pages/Dashboard";
 import Profile from "./pages/Profile";
 import Skills from "./pages/Skills";
 import CareerGoals from "./pages/CareerGoals";
+import CareerExplorer from "./pages/CareerExplorer";
+import ApplicationTracker from "./pages/ApplicationTracker";
 import Resume from "./pages/Resume";
 import Settings from "./pages/Settings";
 import ComingSoon from "./pages/ComingSoon";
@@ -35,12 +37,14 @@ function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/skills" element={<Skills />} />
+            <Route path="/career-explorer" element={<CareerExplorer />} />
             <Route path="/learning-roadmap" element={<CareerGoals />} />
             <Route
               path="/career-goals"
               element={<Navigate to="/learning-roadmap" replace />}
             />
             <Route path="/resume" element={<Resume />} />
+            <Route path="/applications" element={<ApplicationTracker />} />
             <Route path="/settings" element={<Settings />} />
             {COMING_SOON_PAGES.map((page) => (
               <Route

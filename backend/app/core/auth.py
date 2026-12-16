@@ -8,7 +8,15 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.database import supabase
 
-bearer_scheme = HTTPBearer(auto_error=False)
+bearer_scheme = HTTPBearer(
+    auto_error=False,
+    scheme_name="SupabaseBearerAuth",
+    bearerFormat="JWT",
+    description=(
+        "Paste your Supabase Auth JWT access_token obtained after signing in "
+        "(Swagger automatically adds the 'Bearer ' prefix)."
+    ),
+)
 
 
 @dataclass(frozen=True)
@@ -50,17 +58,22 @@ def get_current_user(
     try:
         auth_response = supabase.auth.get_user(token)
         supa_user = getattr(auth_response, "user", None)
-    except Exception:
+    except Exception as exc:
+        err_text = str(exc).lower()
+        if "expired" in err_text or "token is expired" in err_text:
+            detail = "Supabase access token has expired. Please sign in again."
+        else:
+            detail = "Invalid Supabase access token."
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired Supabase access token.",
+            detail=detail,
             headers={"WWW-Authenticate": "Bearer"},
         )
 
     if not supa_user or not getattr(supa_user, "id", None):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired Supabase access token.",
+            detail="Invalid Supabase access token.",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -108,6 +121,6 @@ def require_student(
     if current_user.role != "student":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only student accounts can access student profiles.",
+            detail="Only student accounts can access this resource.",
         )
     return current_user
