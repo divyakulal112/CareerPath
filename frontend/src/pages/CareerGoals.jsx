@@ -5,36 +5,54 @@ import GoalForm from "../components/careerGoals/GoalForm";
 import GoalControls from "../components/careerGoals/GoalControls";
 import GoalCard from "../components/careerGoals/GoalCard";
 import RoadmapSection from "../components/careerGoals/RoadmapSection";
+import { useAuth } from "../context/AuthContext";
+import {
+  createGoal,
+  createRoadmapTask,
+  deleteGoal,
+  deleteRoadmapTask,
+  getMyGoals,
+  getMyRoadmapTasks,
+  updateGoal,
+  updateRoadmapTask,
+} from "../services/api";
 import {
   INITIAL_GOAL_FORM,
   INITIAL_TASK_FORM,
   calculateRoadmapProgress,
   createDemoGoalAndRoadmap,
-  createRecordId,
   getGoalSummaryStats,
-  loadGoalsFromStorage,
-  loadRoadmapTasksFromStorage,
+  mapApiGoalToUi,
+  mapApiTaskToUi,
+  mapFormToGoalPayload,
+  mapFormToTaskPayload,
   normalizeTaskProgress,
   sanitizeGoalData,
   sanitizeTaskData,
-  saveGoalsToStorage,
-  saveRoadmapTasksToStorage,
   validateGoal,
   validateRoadmapTask,
 } from "../utils/careerGoalsStorage";
 
 function CareerGoals() {
-  const [goals, setGoals] = useState(() => loadGoalsFromStorage());
-  const [roadmapTasks, setRoadmapTasks] = useState(() =>
-    loadRoadmapTasksFromStorage()
-  );
+  const auth = useAuth();
+  const accessToken = auth?.session?.access_token ?? null;
+
+  const [goals, setGoals] = useState([]);
+  const [roadmapTasks, setRoadmapTasks] = useState([]);
   const [selectedGoalId, setSelectedGoalId] = useState(null);
+
+  const [isLoading, setIsLoading] = useState(() => Boolean(accessToken));
+  const [loadError, setLoadError] = useState(null);
+  const [reloadCount, setReloadCount] = useState(0);
 
   const [goalFormData, setGoalFormData] = useState(INITIAL_GOAL_FORM);
   const [editingGoalId, setEditingGoalId] = useState(null);
   const [goalErrors, setGoalErrors] = useState({});
   const [goalMessage, setGoalMessage] = useState(null);
   const [pendingDeleteGoalId, setPendingDeleteGoalId] = useState(null);
+  const [isSavingGoal, setIsSavingGoal] = useState(false);
+  const [deletingGoalId, setDeletingGoalId] = useState(null);
+  const [isLoadingDemo, setIsLoadingDemo] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -45,14 +63,50 @@ function CareerGoals() {
   const [taskErrors, setTaskErrors] = useState({});
   const [roadmapMessage, setRoadmapMessage] = useState(null);
   const [pendingDeleteTaskId, setPendingDeleteTaskId] = useState(null);
+  const [isSavingTask, setIsSavingTask] = useState(false);
+  const [deletingTaskId, setDeletingTaskId] = useState(null);
+  const [togglingTaskId, setTogglingTaskId] = useState(null);
 
   useEffect(() => {
-    saveGoalsToStorage(goals);
-  }, [goals]);
+    if (!accessToken) {
+      return undefined;
+    }
 
-  useEffect(() => {
-    saveRoadmapTasksToStorage(roadmapTasks);
-  }, [roadmapTasks]);
+    const controller = new AbortController();
+
+    async function fetchGoalsAndRoadmap() {
+      try {
+        const [remoteGoals, remoteTasks] = await Promise.all([
+          getMyGoals(accessToken, { signal: controller.signal }),
+          getMyRoadmapTasks(accessToken, { signal: controller.signal }),
+        ]);
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        setGoals(remoteGoals.map(mapApiGoalToUi));
+        setRoadmapTasks(remoteTasks.map(mapApiTaskToUi));
+        setLoadError(null);
+        setIsLoading(false);
+      } catch (err) {
+        if (err?.name === "AbortError" || controller.signal.aborted) {
+          return;
+        }
+        setLoadError(
+          err?.message ||
+            "Unable to load your career goals and roadmap from the backend."
+        );
+        setIsLoading(false);
+      }
+    }
+
+    fetchGoalsAndRoadmap();
+
+    return () => {
+      controller.abort();
+    };
+  }, [accessToken, reloadCount]);
 
   const effectiveSelectedGoalId = goals.some((g) => g.id === selectedGoalId)
     ? selectedGoalId
@@ -102,7 +156,7 @@ function CareerGoals() {
     }
   }
 
-  function handleSubmitGoal(event) {
+  async function handleSubmitGoal(event) {
     event.preventDefault();
 
     const cleaned = sanitizeGoalData(goalFormData);
@@ -117,32 +171,56 @@ function CareerGoals() {
       return;
     }
 
-    if (editingGoalId) {
-      setGoals((prev) =>
-        prev.map((goal) =>
-          goal.id === editingGoalId ? { ...goal, ...cleaned } : goal
-        )
-      );
+    if (!accessToken) {
       setGoalMessage({
-        type: "success",
-        text: `Updated career goal "${cleaned.targetRole}".`,
+        type: "error",
+        text: "Your session has expired. Please log in again to save goals.",
       });
-    } else {
-      const newGoal = {
-        id: createRecordId("goal"),
-        ...cleaned,
-      };
-      setGoals((prev) => [newGoal, ...prev]);
-      setSelectedGoalId(newGoal.id);
-      setGoalMessage({
-        type: "success",
-        text: `Added career goal "${cleaned.targetRole}".`,
-      });
+      return;
     }
 
-    setGoalFormData(INITIAL_GOAL_FORM);
-    setEditingGoalId(null);
-    setGoalErrors({});
+    setIsSavingGoal(true);
+    setGoalMessage(null);
+
+    try {
+      const apiPayload = mapFormToGoalPayload(cleaned);
+
+      if (editingGoalId) {
+        const updatedRecord = await updateGoal(
+          editingGoalId,
+          apiPayload,
+          accessToken
+        );
+        const mapped = mapApiGoalToUi(updatedRecord);
+        setGoals((prev) =>
+          prev.map((goal) => (goal.id === editingGoalId ? mapped : goal))
+        );
+        setGoalMessage({
+          type: "success",
+          text: `Updated career goal "${mapped.targetRole}" in Supabase.`,
+        });
+      } else {
+        const createdRecord = await createGoal(apiPayload, accessToken);
+        const mapped = mapApiGoalToUi(createdRecord);
+        setGoals((prev) => [mapped, ...prev]);
+        setSelectedGoalId(mapped.id);
+        setGoalMessage({
+          type: "success",
+          text: `Added career goal "${mapped.targetRole}" to Supabase.`,
+        });
+      }
+
+      setGoalFormData(INITIAL_GOAL_FORM);
+      setEditingGoalId(null);
+      setGoalErrors({});
+    } catch (err) {
+      setGoalMessage({
+        type: "error",
+        text: err?.message || "Failed to save career goal. Please try again.",
+      });
+    } finally {
+      setIsSavingGoal(false);
+    }
   }
 
   function handleStartEditGoal(goal) {
@@ -172,32 +250,53 @@ function CareerGoals() {
     setGoalMessage(null);
   }
 
-  function handleConfirmDeleteGoal(goalId) {
+  async function handleConfirmDeleteGoal(goalId) {
+    if (!accessToken) {
+      setGoalMessage({
+        type: "error",
+        text: "Your session has expired. Please log in again to delete goals.",
+      });
+      return;
+    }
+
     const targetGoal = goals.find((goal) => goal.id === goalId);
-    setGoals((prev) => prev.filter((goal) => goal.id !== goalId));
-    setRoadmapTasks((prev) => prev.filter((task) => task.goalId !== goalId));
-    setPendingDeleteGoalId(null);
+    setDeletingGoalId(goalId);
+    setGoalMessage(null);
 
-    if (editingGoalId === goalId) {
-      setGoalFormData(INITIAL_GOAL_FORM);
-      setEditingGoalId(null);
-      setGoalErrors({});
+    try {
+      await deleteGoal(goalId, accessToken);
+      setGoals((prev) => prev.filter((goal) => goal.id !== goalId));
+      setRoadmapTasks((prev) => prev.filter((task) => task.goalId !== goalId));
+      setPendingDeleteGoalId(null);
+
+      if (editingGoalId === goalId) {
+        setGoalFormData(INITIAL_GOAL_FORM);
+        setEditingGoalId(null);
+        setGoalErrors({});
+      }
+
+      if (effectiveSelectedGoalId === goalId) {
+        setTaskFormData(INITIAL_TASK_FORM);
+        setEditingTaskId(null);
+        setTaskErrors({});
+        setPendingDeleteTaskId(null);
+        setRoadmapMessage(null);
+      }
+
+      setGoalMessage({
+        type: "success",
+        text: targetGoal
+          ? `Deleted "${targetGoal.targetRole}" and its roadmap tasks.`
+          : "Career goal deleted.",
+      });
+    } catch (err) {
+      setGoalMessage({
+        type: "error",
+        text: err?.message || "Failed to delete career goal.",
+      });
+    } finally {
+      setDeletingGoalId(null);
     }
-
-    if (effectiveSelectedGoalId === goalId) {
-      setTaskFormData(INITIAL_TASK_FORM);
-      setEditingTaskId(null);
-      setTaskErrors({});
-      setPendingDeleteTaskId(null);
-      setRoadmapMessage(null);
-    }
-
-    setGoalMessage({
-      type: "success",
-      text: targetGoal
-        ? `Deleted "${targetGoal.targetRole}" and its roadmap tasks.`
-        : "Career goal deleted.",
-    });
   }
 
   function handleCancelDeleteGoal() {
@@ -219,15 +318,52 @@ function CareerGoals() {
     setRoadmapMessage(null);
   }
 
-  function handleLoadDemoData() {
-    const { demoGoal, demoTasks } = createDemoGoalAndRoadmap();
-    setGoals([demoGoal]);
-    setRoadmapTasks(demoTasks);
-    setSelectedGoalId(demoGoal.id);
-    setGoalMessage({
-      type: "success",
-      text: "Loaded example career goal and roadmap tasks.",
-    });
+  async function handleLoadDemoData() {
+    if (!accessToken) {
+      setGoalMessage({
+        type: "error",
+        text: "Your session has expired. Please log in again.",
+      });
+      return;
+    }
+
+    setIsLoadingDemo(true);
+    setGoalMessage(null);
+
+    try {
+      const { demoGoal, demoTasks } = createDemoGoalAndRoadmap();
+      const createdGoalRecord = await createGoal(
+        mapFormToGoalPayload(demoGoal),
+        accessToken
+      );
+      const mappedGoal = mapApiGoalToUi(createdGoalRecord);
+
+      const createdTaskRecords = [];
+      for (const task of demoTasks) {
+        const savedTask = await createRoadmapTask(
+          mapFormToTaskPayload(task, mappedGoal.id),
+          accessToken
+        );
+        createdTaskRecords.push(mapApiTaskToUi(savedTask));
+      }
+
+      setGoals([mappedGoal]);
+      setRoadmapTasks(createdTaskRecords);
+      setSelectedGoalId(mappedGoal.id);
+      setGoalMessage({
+        type: "success",
+        text: "Saved example career goal and roadmap tasks to Supabase.",
+      });
+    } catch (err) {
+      setGoalMessage({
+        type: "error",
+        text:
+          err?.message ||
+          "Could not save example goal. Make sure your Student Profile is created first.",
+      });
+    } finally {
+      setIsLoadingDemo(false);
+    }
   }
 
   function handleTaskFormChange(event) {
@@ -276,7 +412,7 @@ function CareerGoals() {
     }
   }
 
-  function handleSubmitTask(event) {
+  async function handleSubmitTask(event) {
     event.preventDefault();
 
     if (!effectiveSelectedGoalId) {
@@ -295,32 +431,56 @@ function CareerGoals() {
       return;
     }
 
-    if (editingTaskId) {
-      setRoadmapTasks((prev) =>
-        prev.map((task) =>
-          task.id === editingTaskId ? { ...task, ...cleaned } : task
-        )
-      );
+    if (!accessToken) {
       setRoadmapMessage({
-        type: "success",
-        text: `Updated task "${cleaned.title}".`,
+        type: "error",
+        text: "Your session has expired. Please log in again to save tasks.",
       });
-    } else {
-      const newTask = {
-        id: createRecordId("task"),
-        goalId: effectiveSelectedGoalId,
-        ...cleaned,
-      };
-      setRoadmapTasks((prev) => [...prev, newTask]);
-      setRoadmapMessage({
-        type: "success",
-        text: `Added task "${cleaned.title}" to the roadmap.`,
-      });
+      return;
     }
 
-    setTaskFormData(INITIAL_TASK_FORM);
-    setEditingTaskId(null);
-    setTaskErrors({});
+    setIsSavingTask(true);
+    setRoadmapMessage(null);
+
+    try {
+      if (editingTaskId) {
+        const updatedRecord = await updateRoadmapTask(
+          editingTaskId,
+          mapFormToTaskPayload(cleaned),
+          accessToken
+        );
+        const mapped = mapApiTaskToUi(updatedRecord);
+        setRoadmapTasks((prev) =>
+          prev.map((task) => (task.id === editingTaskId ? mapped : task))
+        );
+        setRoadmapMessage({
+          type: "success",
+          text: `Updated task "${mapped.title}" in Supabase.`,
+        });
+      } else {
+        const createdRecord = await createRoadmapTask(
+          mapFormToTaskPayload(cleaned, effectiveSelectedGoalId),
+          accessToken
+        );
+        const mapped = mapApiTaskToUi(createdRecord);
+        setRoadmapTasks((prev) => [...prev, mapped]);
+        setRoadmapMessage({
+          type: "success",
+          text: `Added task "${mapped.title}" to your roadmap.`,
+        });
+      }
+
+      setTaskFormData(INITIAL_TASK_FORM);
+      setEditingTaskId(null);
+      setTaskErrors({});
+    } catch (err) {
+      setRoadmapMessage({
+        type: "error",
+        text: err?.message || "Failed to save roadmap task. Please try again.",
+      });
+    } finally {
+      setIsSavingTask(false);
+    }
   }
 
   function handleStartEditTask(task) {
@@ -345,40 +505,52 @@ function CareerGoals() {
     setRoadmapMessage(null);
   }
 
-  function handleToggleTaskComplete(taskId) {
-    let toggledTitle = "";
-    let markedDone = false;
+  async function handleToggleTaskComplete(taskId) {
+    if (!accessToken) {
+      setRoadmapMessage({
+        type: "error",
+        text: "Your session has expired. Please log in again.",
+      });
+      return;
+    }
 
-    setRoadmapTasks((prev) =>
-      prev.map((task) => {
-        if (task.id !== taskId) {
-          return task;
-        }
-        toggledTitle = task.title;
-        if (task.status === "Completed") {
-          markedDone = false;
-          return {
-            ...task,
-            status: "In Progress",
-            progress: 50,
-          };
-        }
-        markedDone = true;
-        return {
-          ...task,
-          status: "Completed",
-          progress: 100,
-        };
-      })
-    );
+    const currentTask = roadmapTasks.find((task) => task.id === taskId);
+    if (!currentTask) {
+      return;
+    }
 
-    if (toggledTitle) {
+    const nextStatus =
+      currentTask.status === "Completed" ? "In Progress" : "Completed";
+
+    setTogglingTaskId(taskId);
+    setRoadmapMessage(null);
+
+    try {
+      const updatedRecord = await updateRoadmapTask(
+        taskId,
+        { status: nextStatus },
+        accessToken
+      );
+      const mapped = mapApiTaskToUi(updatedRecord);
+
+      setRoadmapTasks((prev) =>
+        prev.map((task) => (task.id === taskId ? mapped : task))
+      );
+
       setRoadmapMessage({
         type: "success",
-        text: markedDone
-          ? `Marked "${toggledTitle}" as completed.`
-          : `Reopened "${toggledTitle}" as in progress.`,
+        text:
+          mapped.status === "Completed"
+            ? `Marked "${mapped.title}" as completed.`
+            : `Reopened "${mapped.title}" as in progress.`,
       });
+    } catch (err) {
+      setRoadmapMessage({
+        type: "error",
+        text: err?.message || "Failed to update task status.",
+      });
+    } finally {
+      setTogglingTaskId(null);
     }
   }
 
@@ -387,27 +559,54 @@ function CareerGoals() {
     setRoadmapMessage(null);
   }
 
-  function handleConfirmDeleteTask(taskId) {
-    const targetTask = roadmapTasks.find((task) => task.id === taskId);
-    setRoadmapTasks((prev) => prev.filter((task) => task.id !== taskId));
-    setPendingDeleteTaskId(null);
-
-    if (editingTaskId === taskId) {
-      setTaskFormData(INITIAL_TASK_FORM);
-      setEditingTaskId(null);
-      setTaskErrors({});
+  async function handleConfirmDeleteTask(taskId) {
+    if (!accessToken) {
+      setRoadmapMessage({
+        type: "error",
+        text: "Your session has expired. Please log in again.",
+      });
+      return;
     }
 
-    setRoadmapMessage({
-      type: "success",
-      text: targetTask
-        ? `Removed "${targetTask.title}" from the roadmap.`
-        : "Roadmap task removed.",
-    });
+    const targetTask = roadmapTasks.find((task) => task.id === taskId);
+    setDeletingTaskId(taskId);
+    setRoadmapMessage(null);
+
+    try {
+      await deleteRoadmapTask(taskId, accessToken);
+      setRoadmapTasks((prev) => prev.filter((task) => task.id !== taskId));
+      setPendingDeleteTaskId(null);
+
+      if (editingTaskId === taskId) {
+        setTaskFormData(INITIAL_TASK_FORM);
+        setEditingTaskId(null);
+        setTaskErrors({});
+      }
+
+      setRoadmapMessage({
+        type: "success",
+        text: targetTask
+          ? `Removed "${targetTask.title}" from the roadmap.`
+          : "Roadmap task removed.",
+      });
+    } catch (err) {
+      setRoadmapMessage({
+        type: "error",
+        text: err?.message || "Failed to delete roadmap task.",
+      });
+    } finally {
+      setDeletingTaskId(null);
+    }
   }
 
   function handleCancelDeleteTask() {
     setPendingDeleteTaskId(null);
+  }
+
+  function handleRetryLoad() {
+    setIsLoading(true);
+    setLoadError(null);
+    setReloadCount((prev) => prev + 1);
   }
 
   return (
@@ -415,7 +614,7 @@ function CareerGoals() {
       <WelcomeBanner
         eyebrow="DIRECTION & MILESTONES"
         title="Career Goals & Roadmap"
-        description="Define your target roles, track goal priorities, and break each goal into an actionable milestone timeline."
+        description="Define your target roles, track goal priorities, and break each goal into an actionable milestone timeline synced with Supabase."
       />
 
       <StatsCards title="Goal Summary" stats={summaryStats} />
@@ -436,6 +635,7 @@ function CareerGoals() {
         formData={goalFormData}
         errors={goalErrors}
         isEditing={Boolean(editingGoalId)}
+        isSaving={isSavingGoal}
         onChange={handleGoalFormChange}
         onSubmit={handleSubmitGoal}
         onCancelEdit={handleCancelEditGoal}
@@ -453,19 +653,44 @@ function CareerGoals() {
         onClearFilters={handleClearGoalFilters}
       />
 
-      {goals.length === 0 ? (
+      {isLoading ? (
+        <section className="profile-card">
+          <div className="backend-loading" role="status">
+            <span className="loading-dot" aria-hidden="true" />
+            <span>Loading your career goals and roadmap...</span>
+          </div>
+        </section>
+      ) : loadError ? (
+        <section className="profile-card">
+          <div className="status-banner status-error" role="alert">
+            {loadError}
+          </div>
+          <div className="form-actions">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={handleRetryLoad}
+            >
+              Retry Loading
+            </button>
+          </div>
+        </section>
+      ) : goals.length === 0 ? (
         <section className="empty-state-card">
           <h3>No career goals added yet</h3>
           <p>
             Add your first target job role above, or load an example goal with a
-            sample roadmap to explore the layout.
+            sample roadmap to get started.
           </p>
           <button
             type="button"
             className="btn-secondary"
             onClick={handleLoadDemoData}
+            disabled={isLoadingDemo}
           >
-            Load Example Goal & Roadmap
+            {isLoadingDemo
+              ? "Saving Example Goal..."
+              : "Load Example Goal & Roadmap"}
           </button>
         </section>
       ) : filteredGoals.length === 0 ? (
@@ -498,6 +723,7 @@ function CareerGoals() {
                 isSelected={goal.id === effectiveSelectedGoalId}
                 isEditingThis={editingGoalId === goal.id}
                 isConfirmingDelete={pendingDeleteGoalId === goal.id}
+                isDeleting={deletingGoalId === goal.id}
                 onSelectGoal={handleSelectGoal}
                 onEdit={handleStartEditGoal}
                 onRequestDelete={handleRequestDeleteGoal}
@@ -518,6 +744,9 @@ function CareerGoals() {
         taskErrors={taskErrors}
         editingTaskId={editingTaskId}
         pendingDeleteTaskId={pendingDeleteTaskId}
+        isSavingTask={isSavingTask}
+        deletingTaskId={deletingTaskId}
+        togglingTaskId={togglingTaskId}
         roadmapMessage={roadmapMessage}
         onSelectGoal={handleSelectGoal}
         onTaskFormChange={handleTaskFormChange}

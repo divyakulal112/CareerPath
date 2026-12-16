@@ -4,6 +4,7 @@ function GoalForm({
   formData,
   errors,
   isEditing,
+  isSaving = false,
   onChange,
   onSubmit,
   onCancelEdit,
@@ -162,14 +163,21 @@ function GoalForm({
         </div>
 
         <div className="form-actions">
-          <button type="submit" className="btn-primary">
-            {isEditing ? "Update Goal" : "Add Career Goal"}
+          <button type="submit" className="btn-primary" disabled={isSaving}>
+            {isSaving
+              ? isEditing
+                ? "Updating Goal..."
+                : "Adding Career Goal..."
+              : isEditing
+              ? "Update Goal"
+              : "Add Career Goal"}
           </button>
           {isEditing && (
             <button
               type="button"
               className="btn-secondary"
               onClick={onCancelEdit}
+              disabled={isSaving}
             >
               Cancel Edit
             </button>

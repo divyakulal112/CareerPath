@@ -8,6 +8,7 @@ function RoadmapTaskForm({
   formData,
   errors,
   isEditing,
+  isSaving = false,
   onChange,
   onSubmit,
   onCancelEdit,
@@ -167,14 +168,21 @@ function RoadmapTaskForm({
         </div>
 
         <div className="form-actions">
-          <button type="submit" className="btn-primary">
-            {isEditing ? "Update Task" : "Add Roadmap Task"}
+          <button type="submit" className="btn-primary" disabled={isSaving}>
+            {isSaving
+              ? isEditing
+                ? "Updating Task..."
+                : "Adding Task..."
+              : isEditing
+              ? "Update Task"
+              : "Add Roadmap Task"}
           </button>
           {isEditing && (
             <button
               type="button"
               className="btn-secondary"
               onClick={onCancelEdit}
+              disabled={isSaving}
             >
               Cancel Edit
             </button>

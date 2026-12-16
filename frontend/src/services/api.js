@@ -1,86 +1,485 @@
-
 const API_BASE_URL = "http://127.0.0.1:8000";
 
-// Existing API
-export async function getCareerData() {
-    const response = await fetch(`${API_BASE_URL}/api/career`);
-
-    if (!response.ok) {
-        throw new Error(`Backend returned status ${response.status}`);
+async function parseErrorMessage(response, fallbackMessage) {
+  try {
+    const body = await response.json();
+    if (typeof body?.detail === "string" && body.detail) {
+      return body.detail;
     }
-
-    return response.json();
+    if (typeof body?.error?.message === "string" && body.error.message) {
+      return body.error.message;
+    }
+    if (typeof body?.message === "string" && body.message) {
+      return body.message;
+    }
+  } catch {
+    // Ignore JSON parse errors on non-JSON error responses
+  }
+  return fallbackMessage;
 }
 
-// Get all skills for a student profile
-export async function getSkills(profileId) {
-    const response = await fetch(
-        `${API_BASE_URL}/api/skills/${profileId}`
+function authHeaders(accessToken, includeJson = false) {
+  const headers = {};
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  }
+  if (includeJson) {
+    headers["Content-Type"] = "application/json";
+  }
+  return headers;
+}
+
+// Existing Career API
+export async function getCareerData() {
+  const response = await fetch(`${API_BASE_URL}/api/career`);
+
+  if (!response.ok) {
+    throw new Error(`Backend returned status ${response.status}`);
+  }
+
+  return response.json();
+}
+
+// Authenticated Student Profile APIs
+export async function getMyProfile(accessToken, options = {}) {
+  const response = await fetch(`${API_BASE_URL}/api/profiles/me`, {
+    headers: authHeaders(accessToken),
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load student profile.")
     );
+  }
 
-    if (!response.ok) {
-        throw new Error("Failed to fetch skills");
-    }
+  const result = await response.json();
+  return result.data ?? null;
+}
 
-    const result = await response.json();
-    return result.data;
+export async function createProfile(profileData, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/profiles`, {
+    method: "POST",
+    headers: authHeaders(accessToken, true),
+    body: JSON.stringify(profileData),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to save student profile.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function updateMyProfile(profileData, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/profiles/me`, {
+    method: "PATCH",
+    headers: authHeaders(accessToken, true),
+    body: JSON.stringify(profileData),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to update student profile.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+// Authenticated Student Skills APIs
+export async function getMySkills(accessToken, options = {}) {
+  const response = await fetch(`${API_BASE_URL}/api/skills/me`, {
+    headers: authHeaders(accessToken),
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to fetch skills.")
+    );
+  }
+
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+// Get all skills for a student profile (owner-only)
+export async function getSkills(profileId, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/skills/${profileId}`, {
+    headers: authHeaders(accessToken),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to fetch skills.")
+    );
+  }
+
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
 }
 
 // Add a new skill
-export async function createSkill(skillData) {
-    const response = await fetch(`${API_BASE_URL}/api/skills`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify(skillData),
-    });
+export async function createSkill(skillData, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/skills`, {
+    method: "POST",
+    headers: authHeaders(accessToken, true),
+    body: JSON.stringify(skillData),
+  });
 
-    if (!response.ok) {
-        throw new Error("Failed to create skill");
-    }
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to create skill.")
+    );
+  }
 
-    const result = await response.json();
-    return result.data;
+  const result = await response.json();
+  return result.data;
 }
 
 // Update an existing skill
-export async function updateSkill(skillId, skillData) {
-    const response = await fetch(
-        `${API_BASE_URL}/api/skills/${skillId}`,
-        {
-            method: "PATCH",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(skillData),
-        }
+export async function updateSkill(skillId, skillData, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/skills/${skillId}`, {
+    method: "PATCH",
+    headers: authHeaders(accessToken, true),
+    body: JSON.stringify(skillData),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to update skill.")
     );
+  }
 
-    if (!response.ok) {
-        throw new Error("Failed to update skill");
-    }
-
-    const result = await response.json();
-    return result.data;
+  const result = await response.json();
+  return result.data;
 }
 
 // Delete a skill
-export async function deleteSkill(skillId) {
-    const response = await fetch(
-        `${API_BASE_URL}/api/skills/${skillId}`,
-        {
-            method: "DELETE",
-        }
+export async function deleteSkill(skillId, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/skills/${skillId}`, {
+    method: "DELETE",
+    headers: authHeaders(accessToken),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to delete skill.")
     );
+  }
 
-    if (!response.ok) {
-        throw new Error("Failed to delete skill");
-    }
-
-    return resultMessage(response);
+  return response.json();
 }
 
-async function resultMessage(response) {
-    return response.json();
+// Authenticated Career Goals APIs
+export async function getMyGoals(accessToken, options = {}) {
+  const response = await fetch(`${API_BASE_URL}/api/goals/me`, {
+    headers: authHeaders(accessToken),
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load career goals.")
+    );
+  }
+
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function createGoal(goalData, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/goals`, {
+    method: "POST",
+    headers: authHeaders(accessToken, true),
+    body: JSON.stringify(goalData),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to create career goal.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function updateGoal(goalId, goalData, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/goals/${goalId}`, {
+    method: "PATCH",
+    headers: authHeaders(accessToken, true),
+    body: JSON.stringify(goalData),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to update career goal.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function deleteGoal(goalId, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/goals/${goalId}`, {
+    method: "DELETE",
+    headers: authHeaders(accessToken),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to delete career goal.")
+    );
+  }
+
+  return response.json();
+}
+
+// Authenticated Learning Roadmap Tasks APIs
+export async function getMyRoadmapTasks(accessToken, options = {}) {
+  const query = options.goalId
+    ? `?goal_id=${encodeURIComponent(options.goalId)}`
+    : "";
+  const response = await fetch(`${API_BASE_URL}/api/roadmap-tasks/me${query}`, {
+    headers: authHeaders(accessToken),
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load roadmap tasks.")
+    );
+  }
+
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function createRoadmapTask(taskData, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/roadmap-tasks`, {
+    method: "POST",
+    headers: authHeaders(accessToken, true),
+    body: JSON.stringify(taskData),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to create roadmap task.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function updateRoadmapTask(taskId, taskData, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/roadmap-tasks/${taskId}`, {
+    method: "PATCH",
+    headers: authHeaders(accessToken, true),
+    body: JSON.stringify(taskData),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to update roadmap task.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function deleteRoadmapTask(taskId, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/roadmap-tasks/${taskId}`, {
+    method: "DELETE",
+    headers: authHeaders(accessToken),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to delete roadmap task.")
+    );
+  }
+
+  return response.json();
+}
+
+// Authenticated Resume Builder, Analyzer & Career Matching APIs
+export async function getMyResumes(accessToken, options = {}) {
+  const response = await fetch(`${API_BASE_URL}/api/resumes/me`, {
+    headers: authHeaders(accessToken),
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load saved resumes.")
+    );
+  }
+
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function createResume(resumeData, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/resumes`, {
+    method: "POST",
+    headers: authHeaders(accessToken, true),
+    body: JSON.stringify(resumeData),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to save resume.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function updateResume(resumeId, resumeData, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/resumes/${resumeId}`, {
+    method: "PATCH",
+    headers: authHeaders(accessToken, true),
+    body: JSON.stringify(resumeData),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to update resume.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function deleteResume(resumeId, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/resumes/${resumeId}`, {
+    method: "DELETE",
+    headers: authHeaders(accessToken),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to delete resume.")
+    );
+  }
+
+  return response.json();
+}
+
+export async function exportResumePdf(resumePayload, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/resumes/export-pdf`, {
+    method: "POST",
+    headers: authHeaders(accessToken, true),
+    body: JSON.stringify(resumePayload),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to export resume PDF.")
+    );
+  }
+
+  return response.blob();
+}
+
+export async function analyzeResumePdf(file, targetRole, accessToken) {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (targetRole && targetRole.trim()) {
+    formData.append("target_role", targetRole.trim());
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/resumes/analyze`, {
+    method: "POST",
+    headers: authHeaders(accessToken),
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to analyze PDF resume.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function matchResumeToRole(skills, targetRole, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/resumes/match-role`, {
+    method: "POST",
+    headers: authHeaders(accessToken, true),
+    body: JSON.stringify({ skills, target_role: targetRole }),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to compare skills with role.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function getMyResumeAnalyses(accessToken, options = {}) {
+  const response = await fetch(`${API_BASE_URL}/api/resumes/analyses/me`, {
+    headers: authHeaders(accessToken),
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load saved analyses.")
+    );
+  }
+
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function saveResumeAnalysis(analysisPayload, accessToken) {
+  const response = await fetch(`${API_BASE_URL}/api/resumes/analyses`, {
+    method: "POST",
+    headers: authHeaders(accessToken, true),
+    body: JSON.stringify(analysisPayload),
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to save resume analysis.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function deleteResumeAnalysis(analysisId, accessToken) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/resumes/analyses/${analysisId}`,
+    {
+      method: "DELETE",
+      headers: authHeaders(accessToken),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to delete saved analysis.")
+    );
+  }
+
+  return response.json();
 }

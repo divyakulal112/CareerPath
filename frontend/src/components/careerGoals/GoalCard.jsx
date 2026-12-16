@@ -24,6 +24,7 @@ function GoalCard({
   isSelected,
   isEditingThis,
   isConfirmingDelete,
+  isDeleting = false,
   onSelectGoal,
   onEdit,
   onRequestDelete,
@@ -83,13 +84,15 @@ function GoalCard({
               type="button"
               className="btn-danger"
               onClick={() => onConfirmDelete(goal.id)}
+              disabled={isDeleting}
             >
-              Confirm Delete
+              {isDeleting ? "Deleting..." : "Confirm Delete"}
             </button>
             <button
               type="button"
               className="btn-secondary btn-sm"
               onClick={onCancelDelete}
+              disabled={isDeleting}
             >
               Cancel
             </button>

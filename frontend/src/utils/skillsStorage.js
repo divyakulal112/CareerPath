@@ -121,6 +121,30 @@ export function saveSkillsToStorage(skills) {
   }
 }
 
+export function mapApiSkillToUi(apiSkill) {
+  return {
+    id: String(apiSkill.id),
+    name: apiSkill.skill_name || "",
+    category: SKILL_CATEGORIES.includes(apiSkill.category)
+      ? apiSkill.category
+      : SKILL_CATEGORIES[0],
+    proficiency: PROFICIENCY_LEVELS.includes(apiSkill.proficiency)
+      ? apiSkill.proficiency
+      : PROFICIENCY_LEVELS[0],
+    description: apiSkill.description || "",
+  };
+}
+
+export function mapFormToSkillPayload(formData) {
+  const cleaned = sanitizeSkillData(formData);
+  return {
+    skill_name: cleaned.name,
+    category: cleaned.category,
+    proficiency: cleaned.proficiency,
+    description: cleaned.description || null,
+  };
+}
+
 export function getSkillSummaryStats(skills) {
   const technicalCount = skills.filter((s) => s.category === "Technical").length;
   const softCount = skills.filter((s) => s.category === "Soft Skills").length;
@@ -134,8 +158,8 @@ export function getSkillSummaryStats(skills) {
       value: String(skills.length),
       description:
         skills.length === 1
-          ? "1 skill saved locally"
-          : `${skills.length} skills saved locally`,
+          ? "1 skill in your inventory"
+          : `${skills.length} skills in your inventory`,
     },
     {
       title: "Technical",

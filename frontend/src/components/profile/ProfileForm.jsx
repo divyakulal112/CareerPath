@@ -4,6 +4,7 @@ function ProfileForm({
   formData,
   errors,
   hasSavedProfile,
+  isSaving = false,
   onChange,
   onSubmit,
   onCancel,
@@ -179,11 +180,16 @@ function ProfileForm({
         </div>
 
         <div className="form-actions">
-          <button type="submit" className="btn-primary">
-            Save Profile
+          <button type="submit" className="btn-primary" disabled={isSaving}>
+            {isSaving ? "Saving Profile..." : "Save Profile"}
           </button>
           {hasSavedProfile && (
-            <button type="button" className="btn-secondary" onClick={onCancel}>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={onCancel}
+              disabled={isSaving}
+            >
               Cancel
             </button>
           )}

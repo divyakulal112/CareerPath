@@ -41,7 +41,11 @@ export default function Signup() {
     setLoading(true);
 
     try {
-      const { data, error: signUpError } = await signUp(email.trim(), password);
+      const { data, error: signUpError } = await signUp(email.trim(), password, {
+        data: {
+          full_name: fullName.trim(),
+        },
+      });
 
       if (signUpError) throw signUpError;
 

@@ -7,6 +7,7 @@ function SkillForm({
   formData,
   errors,
   isEditing,
+  isSaving = false,
   onChange,
   onSubmit,
   onCancelEdit,
@@ -122,14 +123,21 @@ function SkillForm({
         </div>
 
         <div className="form-actions">
-          <button type="submit" className="btn-primary">
-            {isEditing ? "Update Skill" : "Add Skill"}
+          <button type="submit" className="btn-primary" disabled={isSaving}>
+            {isSaving
+              ? isEditing
+                ? "Updating Skill..."
+                : "Adding Skill..."
+              : isEditing
+              ? "Update Skill"
+              : "Add Skill"}
           </button>
           {isEditing && (
             <button
               type="button"
               className="btn-secondary"
               onClick={onCancelEdit}
+              disabled={isSaving}
             >
               Cancel Edit
             </button>

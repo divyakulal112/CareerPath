@@ -110,6 +110,78 @@ export function getProfileCompletion(data) {
   };
 }
 
+export function loadEducationLevelForUser(userId) {
+  if (!userId || typeof window === "undefined" || !window.localStorage) {
+    return "";
+  }
+  try {
+    return window.localStorage.getItem(`${PROFILE_STORAGE_KEY}_edu_${userId}`) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveEducationLevelForUser(userId, educationLevel) {
+  if (!userId || typeof window === "undefined" || !window.localStorage) {
+    return;
+  }
+  try {
+    if (educationLevel) {
+      window.localStorage.setItem(
+        `${PROFILE_STORAGE_KEY}_edu_${userId}`,
+        educationLevel
+      );
+    }
+  } catch {
+    // Ignore optional local preference errors
+  }
+}
+
+export function mapApiProfileToForm(apiProfile, userId) {
+  if (!apiProfile) {
+    return INITIAL_PROFILE;
+  }
+
+  const interestsList = Array.isArray(apiProfile.interests)
+    ? apiProfile.interests
+    : [];
+  const skillsList = Array.isArray(apiProfile.technical_skills)
+    ? apiProfile.technical_skills
+    : [];
+
+  return {
+    educationLevel: loadEducationLevelForUser(userId),
+    courseName: apiProfile.course || "",
+    specialization: apiProfile.specialization || "",
+    graduationYear:
+      apiProfile.graduation_year !== null &&
+      apiProfile.graduation_year !== undefined
+        ? String(apiProfile.graduation_year)
+        : "",
+    technicalSkills: skillsList.join(", "),
+    areasOfInterest: interestsList.join(", "),
+    targetCareerRole: apiProfile.target_role || "",
+  };
+}
+
+export function mapFormToApiPayload(formData, fullName) {
+  const cleaned = sanitizeProfileData(formData);
+  const payload = {
+    course: cleaned.courseName,
+    specialization: cleaned.specialization,
+    graduation_year: Number(cleaned.graduationYear),
+    target_role: cleaned.targetCareerRole,
+    interests: parseCommaSeparatedList(cleaned.areasOfInterest),
+    technical_skills: parseCommaSeparatedList(cleaned.technicalSkills),
+  };
+
+  if (typeof fullName === "string" && fullName.trim()) {
+    payload.full_name = fullName.trim();
+  }
+
+  return payload;
+}
+
 export function loadProfileFromStorage() {
   if (typeof window === "undefined" || !window.localStorage) {
     return null;

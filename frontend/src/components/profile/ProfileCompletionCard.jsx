@@ -7,8 +7,8 @@ function ProfileCompletionCard({
   const statusText =
     percentage === 100
       ? hasSavedProfile
-        ? "All profile fields completed and saved locally."
-        : "All profile fields filled. Click Save Profile to store locally."
+        ? "All profile fields completed and saved."
+        : "All profile fields filled. Click Save Profile to save."
       : `${completedFields} of ${totalFields} fields completed`;
 
   return (
@@ -37,7 +37,7 @@ function ProfileCompletionCard({
 
       <div className="completion-meta">
         <span>{statusText}</span>
-        <small>Stored locally in browser storage for this prototype.</small>
+        <small>Synced with your CareerMind account via FastAPI & Supabase.</small>
       </div>
     </section>
   );

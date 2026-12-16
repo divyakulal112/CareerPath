@@ -9,7 +9,7 @@ function ProfileSummary({ profile, onEdit }) {
       <div className="profile-card-header">
         <div>
           <h2>Saved Student Profile</h2>
-          <p>Your academic details and career focus loaded from browser localStorage.</p>
+          <p>Your academic details and career focus synced with your CareerMind account.</p>
         </div>
         <button type="button" className="btn-primary" onClick={onEdit}>
           Edit Profile
@@ -19,7 +19,7 @@ function ProfileSummary({ profile, onEdit }) {
       <div className="summary-grid">
         <div className="summary-item">
           <span className="summary-label">Education Level</span>
-          <p>{profile.educationLevel}</p>
+          <p>{profile.educationLevel || "Not specified"}</p>
         </div>
 
         <div className="summary-item">
@@ -47,18 +47,26 @@ function ProfileSummary({ profile, onEdit }) {
         <div>
           <span className="summary-label">Technical Skills</span>
           <div className="agent-list summary-pills">
-            {skills.map((skill, index) => (
-              <span key={`${skill}-${index}`}>{skill}</span>
-            ))}
+            {skills.length > 0 ? (
+              skills.map((skill, index) => (
+                <span key={`${skill}-${index}`}>{skill}</span>
+              ))
+            ) : (
+              <span>No skills added yet</span>
+            )}
           </div>
         </div>
 
         <div>
           <span className="summary-label">Areas of Interest</span>
           <div className="interest-list summary-pills">
-            {interests.map((interest, index) => (
-              <span key={`${interest}-${index}`}>{interest}</span>
-            ))}
+            {interests.length > 0 ? (
+              interests.map((interest, index) => (
+                <span key={`${interest}-${index}`}>{interest}</span>
+              ))
+            ) : (
+              <span>No interests added yet</span>
+            )}
           </div>
         </div>
       </div>

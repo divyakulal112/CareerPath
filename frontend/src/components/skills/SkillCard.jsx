@@ -12,6 +12,7 @@ function SkillCard({
   skill,
   isEditingThis,
   isConfirmingDelete,
+  isDeleting = false,
   onEdit,
   onRequestDelete,
   onConfirmDelete,
@@ -49,13 +50,15 @@ function SkillCard({
               type="button"
               className="btn-danger"
               onClick={() => onConfirmDelete(skill.id)}
+              disabled={isDeleting}
             >
-              Confirm Delete
+              {isDeleting ? "Deleting..." : "Confirm Delete"}
             </button>
             <button
               type="button"
               className="btn-secondary btn-sm"
               onClick={onCancelDelete}
+              disabled={isDeleting}
             >
               Cancel
             </button>

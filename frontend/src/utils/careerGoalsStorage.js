@@ -185,6 +185,72 @@ export function calculateRoadmapProgress(tasks = []) {
   };
 }
 
+export function mapApiGoalToUi(apiGoal) {
+  return {
+    id: String(apiGoal.id),
+    targetRole: apiGoal.target_role || "",
+    preferredIndustry: apiGoal.industry || "",
+    description: apiGoal.description || "",
+    targetDate: apiGoal.target_date || "",
+    priority: GOAL_PRIORITIES.includes(apiGoal.priority)
+      ? apiGoal.priority
+      : "Medium",
+    status: GOAL_STATUSES.includes(apiGoal.status)
+      ? apiGoal.status
+      : "Not Started",
+  };
+}
+
+export function mapFormToGoalPayload(formData) {
+  const cleaned = sanitizeGoalData(formData);
+  return {
+    target_role: cleaned.targetRole,
+    industry: cleaned.preferredIndustry,
+    description: cleaned.description,
+    target_date: cleaned.targetDate,
+    priority: cleaned.priority,
+    status: cleaned.status,
+  };
+}
+
+export function mapApiTaskToUi(apiTask) {
+  const status = TASK_STATUSES.includes(apiTask.status)
+    ? apiTask.status
+    : "Not Started";
+  const derivedProgress =
+    status === "Completed" ? 100 : status === "In Progress" ? 50 : 0;
+
+  return {
+    id: String(apiTask.id),
+    goalId: String(apiTask.goal_id),
+    title: apiTask.title || "",
+    description: apiTask.description || "",
+    category: TASK_CATEGORIES.includes(apiTask.category)
+      ? apiTask.category
+      : TASK_CATEGORIES[0],
+    estimatedDuration: apiTask.duration || "",
+    status,
+    progress: derivedProgress,
+  };
+}
+
+export function mapFormToTaskPayload(formData, goalId) {
+  const cleaned = sanitizeTaskData(formData);
+  const payload = {
+    title: cleaned.title,
+    description: cleaned.description || null,
+    category: cleaned.category,
+    duration: cleaned.estimatedDuration,
+    status: cleaned.status,
+  };
+
+  if (goalId) {
+    payload.goal_id = goalId;
+  }
+
+  return payload;
+}
+
 export function getGoalSummaryStats(goals = []) {
   const totalCount = goals.length;
   const completedCount = goals.filter((goal) => goal.status === "Completed").length;

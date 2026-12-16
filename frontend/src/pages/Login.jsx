@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthShowcasePanel from "../components/auth/AuthShowcasePanel";
+import { getDashboardPathForRole } from "../utils/authRoutes";
 import { useAuth } from "../context/AuthContext";
 import { supabase, supabaseConfigError } from "../lib/supabase";
 import "../styles/auth.css";
@@ -19,7 +20,7 @@ function getRememberedEmail() {
 }
 
 export default function Login() {
-  const { signIn, signOut } = useAuth();
+  const { signIn, signOut, fetchUserRole, setRoleCheckPending } = useAuth();
   const navigate = useNavigate();
 
   const [role, setRole] = useState("student");
@@ -36,6 +37,7 @@ export default function Login() {
     setError("");
     setInfoMessage("");
     setLoading(true);
+    setRoleCheckPending(true);
 
     try {
       if (!supabase) {
@@ -54,32 +56,28 @@ export default function Login() {
         }
       }
 
-      const { data, error: loginError } = await signIn(email, password);
+      const { data, error: loginError } = await signIn(email.trim(), password);
 
       if (loginError) throw loginError;
 
-      const userId = data.user.id;
+      const userId = data?.user?.id;
+      const { role: verifiedRole, error: roleError } = await fetchUserRole(userId);
 
-      const { data: roleData, error: roleError } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("id", userId)
-        .single();
-
-      if (roleError || !roleData) {
+      if (roleError || !verifiedRole) {
         await signOut();
-        throw new Error("Your account role could not be verified.");
+        throw new Error(roleError || "Your account role could not be verified.");
       }
 
-      if (roleData.role !== role) {
+      if (verifiedRole !== role) {
         await signOut();
         throw new Error(`This account is not registered as a ${role}.`);
       }
 
-      navigate(role === "admin" ? "/admin" : "/dashboard");
+      navigate(getDashboardPathForRole(verifiedRole), { replace: true });
     } catch (err) {
       setError(err.message || "Login failed.");
     } finally {
+      setRoleCheckPending(false);
       setLoading(false);
     }
   }

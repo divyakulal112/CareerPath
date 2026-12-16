@@ -29,6 +29,9 @@ function RoadmapSection({
   taskErrors,
   editingTaskId,
   pendingDeleteTaskId,
+  isSavingTask = false,
+  deletingTaskId = null,
+  togglingTaskId = null,
   roadmapMessage,
   onSelectGoal,
   onTaskFormChange,
@@ -136,6 +139,7 @@ function RoadmapSection({
         formData={taskFormData}
         errors={taskErrors}
         isEditing={Boolean(editingTaskId)}
+        isSaving={isSavingTask}
         onChange={onTaskFormChange}
         onSubmit={onSubmitTask}
         onCancelEdit={onCancelEditTask}
@@ -222,13 +226,17 @@ function RoadmapSection({
                           type="button"
                           className="btn-danger"
                           onClick={() => onConfirmDeleteTask(task.id)}
+                          disabled={deletingTaskId === task.id}
                         >
-                          Confirm Delete
+                          {deletingTaskId === task.id
+                            ? "Deleting..."
+                            : "Confirm Delete"}
                         </button>
                         <button
                           type="button"
                           className="btn-secondary btn-sm"
                           onClick={onCancelDeleteTask}
+                          disabled={deletingTaskId === task.id}
                         >
                           Cancel
                         </button>
@@ -242,8 +250,13 @@ function RoadmapSection({
                           isCompleted ? "btn-secondary" : "btn-primary"
                         }`}
                         onClick={() => onToggleTaskComplete(task.id)}
+                        disabled={togglingTaskId === task.id}
                       >
-                        {isCompleted ? "Reopen Task" : "Mark Completed"}
+                        {togglingTaskId === task.id
+                          ? "Updating..."
+                          : isCompleted
+                          ? "Reopen Task"
+                          : "Mark Completed"}
                       </button>
                       <button
                         type="button"
