@@ -14,6 +14,7 @@ import Skills from "./pages/Skills";
 import CareerGoals from "./pages/CareerGoals";
 import CareerExplorer from "./pages/CareerExplorer";
 import ApplicationTracker from "./pages/ApplicationTracker";
+import MockInterviews from "./pages/MockInterviews";
 import Resume from "./pages/Resume";
 import Settings from "./pages/Settings";
 import ComingSoon from "./pages/ComingSoon";
@@ -44,6 +45,7 @@ function App() {
               element={<Navigate to="/learning-roadmap" replace />}
             />
             <Route path="/resume" element={<Resume />} />
+            <Route path="/mock-interviews" element={<MockInterviews />} />
             <Route path="/applications" element={<ApplicationTracker />} />
             <Route path="/settings" element={<Settings />} />
             {COMING_SOON_PAGES.map((page) => (

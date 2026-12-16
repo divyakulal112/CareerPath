@@ -38,7 +38,6 @@ export const STUDENT_NAV_SECTIONS = [
         label: "Mock Interviews",
         path: "/mock-interviews",
         icon: "interview",
-        comingSoon: true,
       },
     ],
   },
@@ -72,19 +71,6 @@ export const STUDENT_NAV_SECTIONS = [
 
 /** Placeholder content for modules that are planned but not implemented. */
 export const COMING_SOON_PAGES = [
-  {
-    path: "/mock-interviews",
-    title: "Mock Interviews",
-    eyebrow: "CAREER TOOLS",
-    icon: "interview",
-    description:
-      "Practise interviews for your target role and review structured feedback.",
-    capabilities: [
-      "Role-specific practice questions",
-      "Session history and preparation notes",
-      "Interview scheduling reminders",
-    ],
-  },
   {
     path: "/achievements",
     title: "Achievements",

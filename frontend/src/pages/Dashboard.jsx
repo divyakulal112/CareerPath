@@ -6,11 +6,18 @@ import {
 } from "../components/dashboard/DashboardPanel";
 import NavIcon from "../components/layout/NavIcon";
 import { useAuth } from "../context/AuthContext";
-import { getMyProfile } from "../services/api";
+import {
+  getMyApplications,
+  getMyGoals,
+  getMyProfile,
+  getMyResumes,
+  getMyRoadmapTasks,
+  getMySkills,
+} from "../services/api";
 import {
   calculateRoadmapProgress,
-  loadGoalsFromStorage,
-  loadRoadmapTasksFromStorage,
+  mapApiGoalToUi,
+  mapApiTaskToUi,
 } from "../utils/careerGoalsStorage";
 import {
   formatDisplayDate,
@@ -23,7 +30,6 @@ import {
   getProfileCompletion,
   mapApiProfileToForm,
 } from "../utils/profileStorage";
-import { loadSkillsFromStorage } from "../utils/skillsStorage";
 
 function getDisplayName(user, profile) {
   const fromProfile = profile?.full_name?.trim();
@@ -40,15 +46,19 @@ function Dashboard() {
   const accessToken = auth?.session?.access_token ?? null;
   const userId = user?.id ?? null;
 
-  // Locally stored modules (Skills, Goals & Roadmap) are read once on mount.
-  const [skills] = useState(() => loadSkillsFromStorage());
-  const [goals] = useState(() => loadGoalsFromStorage());
-  const [roadmapTasks] = useState(() => loadRoadmapTasksFromStorage());
   const [todayIso] = useState(() => getTodayIsoDate());
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const [profile, setProfile] = useState(null);
-  const [profileLoading, setProfileLoading] = useState(() => Boolean(accessToken));
+  const [skills, setSkills] = useState([]);
+  const [goals, setGoals] = useState([]);
+  const [roadmapTasks, setRoadmapTasks] = useState([]);
+  const [applications, setApplications] = useState([]);
+  const [resumes, setResumes] = useState([]);
+
+  const [loading, setLoading] = useState(() => Boolean(accessToken));
   const [profileError, setProfileError] = useState(null);
+  const [loadWarning, setLoadWarning] = useState(null);
 
   useEffect(() => {
     if (!accessToken) {
@@ -56,25 +66,99 @@ function Dashboard() {
     }
 
     const controller = new AbortController();
+    let cancelled = false;
 
-    getMyProfile(accessToken, { signal: controller.signal })
-      .then((data) => {
-        if (!controller.signal.aborted) {
-          setProfile(data);
-          setProfileError(null);
-          setProfileLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (err?.name === "AbortError" || controller.signal.aborted) {
-          return;
-        }
-        setProfileError(err?.message || "Unable to load your profile.");
-        setProfileLoading(false);
-      });
+    async function loadDashboardData() {
+      setLoading(true);
+      setProfileError(null);
+      setLoadWarning(null);
 
-    return () => controller.abort();
-  }, [accessToken]);
+      const results = await Promise.allSettled([
+        getMyProfile(accessToken, { signal: controller.signal }),
+        getMySkills(accessToken, { signal: controller.signal }),
+        getMyGoals(accessToken, { signal: controller.signal }),
+        getMyRoadmapTasks(accessToken, { signal: controller.signal }),
+        getMyApplications({ accessToken, signal: controller.signal }),
+        getMyResumes(accessToken, { signal: controller.signal }),
+      ]);
+
+      if (cancelled || controller.signal.aborted) {
+        return;
+      }
+
+      const [
+        profileRes,
+        skillsRes,
+        goalsRes,
+        tasksRes,
+        appsRes,
+        resumesRes,
+      ] = results;
+
+      const failedSections = [];
+
+      if (profileRes.status === "fulfilled") {
+        setProfile(profileRes.value);
+      } else {
+        setProfile(null);
+        setProfileError(
+          profileRes.reason?.message || "Unable to load your profile."
+        );
+        failedSections.push("profile");
+      }
+
+      if (skillsRes.status === "fulfilled") {
+        setSkills(Array.isArray(skillsRes.value) ? skillsRes.value : []);
+      } else {
+        setSkills([]);
+        failedSections.push("skills");
+      }
+
+      if (goalsRes.status === "fulfilled") {
+        const rawGoals = Array.isArray(goalsRes.value) ? goalsRes.value : [];
+        setGoals(rawGoals.map(mapApiGoalToUi));
+      } else {
+        setGoals([]);
+        failedSections.push("career goals");
+      }
+
+      if (tasksRes.status === "fulfilled") {
+        const rawTasks = Array.isArray(tasksRes.value) ? tasksRes.value : [];
+        setRoadmapTasks(rawTasks.map(mapApiTaskToUi));
+      } else {
+        setRoadmapTasks([]);
+        failedSections.push("roadmap tasks");
+      }
+
+      if (appsRes.status === "fulfilled") {
+        setApplications(Array.isArray(appsRes.value) ? appsRes.value : []);
+      } else {
+        setApplications([]);
+        failedSections.push("applications");
+      }
+
+      if (resumesRes.status === "fulfilled") {
+        setResumes(Array.isArray(resumesRes.value) ? resumesRes.value : []);
+      } else {
+        setResumes([]);
+      }
+
+      if (failedSections.length > 0) {
+        setLoadWarning(
+          `Some dashboard data (${failedSections.join(", ")}) could not be loaded. Check that the backend is running.`
+        );
+      }
+
+      setLoading(false);
+    }
+
+    loadDashboardData();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [accessToken, reloadNonce]);
 
   const displayName = getDisplayName(user, profile);
   const completion = getProfileCompletion(
@@ -82,44 +166,66 @@ function Dashboard() {
   );
 
   const activeGoals = goals.filter((goal) => goal.status !== "Completed");
-  const completedTasks = calculateRoadmapProgress(roadmapTasks).completedTasks;
+  const overallProgress = calculateRoadmapProgress(roadmapTasks);
+  const completedTasks = overallProgress.completedTasks;
   const goalProgressList = getActiveGoalProgress(goals, roadmapTasks).slice(0, 3);
   const roadmapPreview = getRoadmapPreview(goals, roadmapTasks);
   const upcomingDeadlines = getUpcomingGoalDeadlines(goals, todayIso);
 
+  const savedApplicationsCount = applications.filter(
+    (app) => app.status === "Saved"
+  ).length;
+  const appliedApplicationsCount = applications.filter(
+    (app) => app.status !== "Saved"
+  ).length;
+  const recentApplications = applications.slice(0, 4);
+
   const overviewCards = [
     {
       label: "Total Skills",
-      value: String(skills.length),
-      note: skills.length > 0 ? "Saved in My Skills" : "No skills added yet",
+      value: loading ? "…" : String(skills.length),
+      note:
+        skills.length > 0
+          ? "Synced with My Skills"
+          : "No skills added yet",
       icon: "skills",
       to: "/skills",
     },
     {
-      label: "Career Goals",
-      value: String(goals.length),
+      label: "Active Career Goals",
+      value: loading ? "…" : String(activeGoals.length),
       note:
-        goals.length > 0
-          ? `${activeGoals.length} active`
+        overallProgress.totalTasks > 0
+          ? `${completedTasks}/${overallProgress.totalTasks} tasks · ${overallProgress.percentage}% progress`
+          : goals.length > 0
+          ? `${goals.length} total goal${goals.length === 1 ? "" : "s"}`
           : "No goals defined yet",
       icon: "goal",
       to: "/learning-roadmap",
     },
     {
       label: "Resume Status",
-      value: "Not started",
-      note: "Resume builder coming soon",
+      value: loading
+        ? "…"
+        : resumes.length > 0
+        ? `${resumes.length} Saved`
+        : "Not created",
+      note:
+        resumes.length > 0
+          ? resumes[0]?.title || "Saved in Resume Builder"
+          : "Create a resume in Resume Builder",
       icon: "resume",
       to: "/resume",
-      muted: true,
     },
     {
       label: "Applications",
-      value: "—",
-      note: "Tracker coming soon",
+      value: loading ? "…" : String(applications.length),
+      note:
+        applications.length > 0
+          ? `${savedApplicationsCount} saved · ${appliedApplicationsCount} active`
+          : "No applications tracked yet",
       icon: "applications",
       to: "/applications",
-      muted: true,
     },
   ];
 
@@ -133,38 +239,38 @@ function Dashboard() {
           <p>
             {profile?.target_role
               ? `You're working towards becoming a ${profile.target_role}. Here's where you stand today.`
-              : "Track your profile, skills, and learning roadmap in one place."}
+              : "Track your profile, skills, learning roadmap, resume, and applications in one place."}
           </p>
         </div>
 
         <div className="dash-hero-progress">
           <div className="dash-hero-progress-top">
             <span>Profile completion</span>
-            <strong>{profileLoading ? "…" : `${completion.percentage}%`}</strong>
+            <strong>{loading ? "…" : `${completion.percentage}%`}</strong>
           </div>
           <div
             className="progress-track"
             role="progressbar"
             aria-label="Profile completion"
-            aria-valuenow={completion.percentage}
+            aria-valuenow={loading ? 0 : completion.percentage}
             aria-valuemin={0}
             aria-valuemax={100}
           >
             <div
               className="progress-fill"
-              style={{ width: `${profileLoading ? 0 : completion.percentage}%` }}
+              style={{ width: `${loading ? 0 : completion.percentage}%` }}
             />
           </div>
           <small>
-            {profileLoading
-              ? "Loading your profile..."
+            {loading
+              ? "Loading your dashboard..."
               : profileError
               ? "Profile could not be loaded. Check that the backend is running."
               : profile
               ? `${completion.completedFields} of ${completion.totalFields} fields completed`
               : "You haven't created your profile yet."}
           </small>
-          {!profileLoading && completion.percentage < 100 && (
+          {!loading && completion.percentage < 100 && (
             <Link to="/profile" className="dash-hero-cta">
               {profile ? "Complete your profile" : "Create your profile"}
               <NavIcon name="arrow" size={14} />
@@ -173,14 +279,23 @@ function Dashboard() {
         </div>
       </section>
 
+      {loadWarning && (
+        <div className="status-banner status-error" role="alert">
+          <span>{loadWarning}</span>
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            onClick={() => setReloadNonce((n) => n + 1)}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* 3. Overview cards */}
       <section className="dash-stats" aria-label="Overview">
         {overviewCards.map((card) => (
-          <Link
-            key={card.label}
-            to={card.to}
-            className={`dash-stat-card ${card.muted ? "dash-stat-muted" : ""}`.trim()}
-          >
+          <Link key={card.label} to={card.to} className="dash-stat-card">
             <span className="dash-stat-icon">
               <NavIcon name={card.icon} size={18} />
             </span>
@@ -198,12 +313,18 @@ function Dashboard() {
           {/* 4. Career progress */}
           <DashboardPanel
             title="Career Progress"
-            subtitle="Roadmap completion for your active career goals"
+            subtitle={
+              overallProgress.totalTasks > 0
+                ? `Overall roadmap progress: ${completedTasks}/${overallProgress.totalTasks} tasks completed (${overallProgress.percentage}%)`
+                : "Roadmap completion for your active career goals"
+            }
             icon="trend"
             actionLabel="View roadmap"
             actionTo="/learning-roadmap"
           >
-            {goalProgressList.length === 0 ? (
+            {loading ? (
+              <p className="dash-footnote">Loading career progress...</p>
+            ) : goalProgressList.length === 0 ? (
               <DashboardEmptyState
                 title="No active career goals"
                 description="Set a career goal and break it into roadmap tasks to start tracking progress."
@@ -243,14 +364,16 @@ function Dashboard() {
             title="Learning Roadmap"
             subtitle={
               roadmapPreview.goal
-                ? `Next steps for ${roadmapPreview.goal.targetRole}`
+                ? `${roadmapPreview.goal.targetRole} · ${roadmapPreview.progress.percentage}% complete (${roadmapPreview.progress.completedTasks}/${roadmapPreview.progress.totalTasks} tasks)`
                 : "Your upcoming learning tasks"
             }
             icon="roadmap"
             actionLabel="Open roadmap"
             actionTo="/learning-roadmap"
           >
-            {!roadmapPreview.goal ? (
+            {loading ? (
+              <p className="dash-footnote">Loading roadmap tasks...</p>
+            ) : !roadmapPreview.goal ? (
               <DashboardEmptyState
                 title="No roadmap yet"
                 description="Create a career goal to build a step-by-step learning roadmap."
@@ -295,21 +418,22 @@ function Dashboard() {
             )}
           </DashboardPanel>
 
-          {/* 5. Recommended opportunities */}
+          {/* 5. Career Explorer quick access */}
           <DashboardPanel
-            title="Recommended Career Opportunities"
-            subtitle="Personalised role and opportunity suggestions"
+            title="Explore Career Opportunities"
+            subtitle="Discover live jobs and internships with skill alignment"
             icon="explorer"
+            actionLabel="Open Career Explorer"
+            actionTo="/career-explorer"
           >
             <DashboardEmptyState
-              badge="Coming soon"
-              title="Recommendations are not available yet"
+              title="Browse live opportunities"
               description={
                 profile?.target_role
-                  ? `Once Career Explorer launches, opportunities matching your target role (${profile.target_role}) and skills will appear here.`
-                  : "Once Career Explorer launches, opportunities matching your profile and skills will appear here."
+                  ? `Explore Youth4work listings aligned with your target role (${profile.target_role}) and saved skills.`
+                  : "Explore Youth4work jobs and internships with deterministic skill alignment based on your profile and skills."
               }
-              actionLabel="Preview Career Explorer"
+              actionLabel="Go to Career Explorer"
               actionTo="/career-explorer"
             />
           </DashboardPanel>
@@ -322,10 +446,12 @@ function Dashboard() {
             subtitle="Goal deadlines from your roadmap"
             icon="calendar"
           >
-            {upcomingDeadlines.length === 0 ? (
+            {loading ? (
+              <p className="dash-footnote">Loading reminders...</p>
+            ) : upcomingDeadlines.length === 0 ? (
               <DashboardEmptyState
                 title="Nothing scheduled"
-                description="Goal target dates will appear here. Interview reminders arrive with Mock Interviews."
+                description="Goal target dates will appear here once you add career goals."
               />
             ) : (
               <ul className="dash-reminder-list">
@@ -348,14 +474,44 @@ function Dashboard() {
           {/* 7. Recent application activity */}
           <DashboardPanel
             title="Recent Applications"
-            subtitle="Your latest job and internship activity"
+            subtitle="Your latest saved and active applications"
             icon="applications"
+            actionLabel="View tracker"
+            actionTo="/applications"
           >
-            <DashboardEmptyState
-              badge="Coming soon"
-              title="No application activity"
-              description="The Application Tracker is not available yet. Your applications will be listed here once it launches."
-            />
+            {loading ? (
+              <p className="dash-footnote">Loading applications...</p>
+            ) : recentApplications.length === 0 ? (
+              <DashboardEmptyState
+                title="No application activity yet"
+                description="Save opportunities from Career Explorer or add an application manually to track them here."
+                actionLabel="Open Application Tracker"
+                actionTo="/applications"
+              />
+            ) : (
+              <ol className="dash-roadmap-list">
+                {recentApplications.map((app) => (
+                  <li key={app.id}>
+                    <span
+                      className={`dash-roadmap-dot ${
+                        app.status === "Interview" || app.status === "Applied"
+                          ? "in-progress"
+                          : ""
+                      }`.trim()}
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <strong>{app.title}</strong>
+                      <span>
+                        {[app.company, app.location].filter(Boolean).join(" · ") ||
+                          app.source}
+                      </span>
+                    </div>
+                    <span className="dash-roadmap-status">{app.status}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
           </DashboardPanel>
 
           {/* 9. Achievements preview */}
@@ -380,8 +536,8 @@ function Dashboard() {
       </div>
 
       <p className="dash-footnote">
-        Profile data is synced with your CareerMind account. Skills, goals, and
-        roadmap tasks are currently saved on this device.
+        Dashboard metrics are synced with your CareerMind account via FastAPI
+        and Supabase.
       </p>
     </div>
   );

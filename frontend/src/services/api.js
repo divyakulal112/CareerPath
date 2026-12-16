@@ -123,8 +123,8 @@ export async function getCareerData() {
 
 // Authenticated Student Profile APIs
 export async function getMyProfile(accessToken, options = {}) {
-  const response = await fetch(`${API_BASE_URL}/api/profiles/me`, {
-    headers: authHeaders(accessToken),
+  const response = await authenticatedFetch("/api/profiles/me", {
+    accessToken,
     signal: options.signal,
   });
 
@@ -174,8 +174,8 @@ export async function updateMyProfile(profileData, accessToken) {
 
 // Authenticated Student Skills APIs
 export async function getMySkills(accessToken, options = {}) {
-  const response = await fetch(`${API_BASE_URL}/api/skills/me`, {
-    headers: authHeaders(accessToken),
+  const response = await authenticatedFetch("/api/skills/me", {
+    accessToken,
     signal: options.signal,
   });
 
@@ -259,8 +259,8 @@ export async function deleteSkill(skillId, accessToken) {
 
 // Authenticated Career Goals APIs
 export async function getMyGoals(accessToken, options = {}) {
-  const response = await fetch(`${API_BASE_URL}/api/goals/me`, {
-    headers: authHeaders(accessToken),
+  const response = await authenticatedFetch("/api/goals/me", {
+    accessToken,
     signal: options.signal,
   });
 
@@ -328,8 +328,8 @@ export async function getMyRoadmapTasks(accessToken, options = {}) {
   const query = options.goalId
     ? `?goal_id=${encodeURIComponent(options.goalId)}`
     : "";
-  const response = await fetch(`${API_BASE_URL}/api/roadmap-tasks/me${query}`, {
-    headers: authHeaders(accessToken),
+  const response = await authenticatedFetch(`/api/roadmap-tasks/me${query}`, {
+    accessToken,
     signal: options.signal,
   });
 
@@ -394,8 +394,8 @@ export async function deleteRoadmapTask(taskId, accessToken) {
 
 // Authenticated Resume Builder, Analyzer & Career Matching APIs
 export async function getMyResumes(accessToken, options = {}) {
-  const response = await fetch(`${API_BASE_URL}/api/resumes/me`, {
-    headers: authHeaders(accessToken),
+  const response = await authenticatedFetch("/api/resumes/me", {
+    accessToken,
     signal: options.signal,
   });
 
@@ -727,6 +727,123 @@ export async function deleteApplication(applicationId, options = {}) {
   if (!response.ok) {
     throw new Error(
       await parseErrorMessage(response, "Failed to delete application.")
+    );
+  }
+
+  return response.json();
+}
+
+
+// Authenticated Mock Interview APIs
+export async function startInterviewSession(payload, options = {}) {
+  const response = await authenticatedFetch("/api/interviews/sessions", {
+    method: "POST",
+    body: payload,
+    json: true,
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to start mock interview session.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function getMyInterviewSessions(options = {}) {
+  const response = await authenticatedFetch("/api/interviews/sessions/me", {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load interview history.")
+    );
+  }
+
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function getInterviewSession(sessionId, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/interviews/sessions/${sessionId}`,
+    {
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load interview session.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function submitInterviewAnswer(sessionId, payload, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/interviews/sessions/${sessionId}/answers`,
+    {
+      method: "POST",
+      body: payload,
+      json: true,
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to submit interview answer.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function completeInterviewSession(sessionId, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/interviews/sessions/${sessionId}/complete`,
+    {
+      method: "PATCH",
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to complete interview session.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function deleteInterviewSession(sessionId, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/interviews/sessions/${sessionId}`,
+    {
+      method: "DELETE",
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to delete interview session.")
     );
   }
 

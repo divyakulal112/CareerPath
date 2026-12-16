@@ -2,7 +2,7 @@
 
 import json
 import time
-from typing import Optional
+from typing import List, Optional, Tuple
 
 from google import genai
 from google.genai import errors as genai_errors
@@ -10,6 +10,10 @@ from google.genai import types as genai_types
 from pydantic import ValidationError
 
 from app.ai.providers.base import BaseAIProvider
+from app.schemas.interviews import (
+    InterviewAnswerFeedback,
+    InterviewOverallFeedback,
+)
 from app.schemas.resume import GeminiAnalysisBlock, GeminiResumeCritique
 
 MAX_RESUME_CHARS_FOR_LLM = 10000
@@ -244,3 +248,150 @@ class GeminiAIProvider(BaseAIProvider):
                 duration_ms=elapsed_ms,
                 error_message=msg,
             )
+
+    def evaluate_interview_answer(
+        self,
+        target_role: str,
+        interview_type: str,
+        difficulty: str,
+        question_text: str,
+        answer_text: str,
+    ) -> Tuple[str, Optional[InterviewAnswerFeedback], Optional[str]]:
+        """Evaluate a student's mock interview answer using the existing Gemini client."""
+        if not self.is_configured():
+            return (
+                "ai_unavailable",
+                None,
+                "AI provider is not configured. Answer was saved without AI feedback.",
+            )
+
+        system_instruction = (
+            "You are CareerMind's constructive mock interview coach. "
+            "Evaluate the candidate's answer strictly based on what they wrote. "
+            "Assess relevance, clarity, completeness, strengths (up to 3), "
+            "areas_for_improvement (up to 3), and one actionable_tip. "
+            "Do not invent numerical scores or hiring probabilities. Return valid JSON."
+        )
+        prompt = (
+            f"Target Role: {target_role}\n"
+            f"Interview Type: {interview_type} | Difficulty: {difficulty}\n\n"
+            f"Question: {question_text}\n\n"
+            f"Candidate Answer:\n{answer_text[:4000]}"
+        )
+
+        config = genai_types.GenerateContentConfig(
+            system_instruction=system_instruction,
+            response_mime_type="application/json",
+            response_schema=InterviewAnswerFeedback,
+            temperature=0.2,
+            max_output_tokens=2048,
+        )
+
+        try:
+            client = self._build_client()
+            response = None
+            for attempt in range(1, self.max_attempts + 1):
+                try:
+                    response = client.models.generate_content(
+                        model=self.model,
+                        contents=prompt,
+                        config=config,
+                    )
+                    break
+                except genai_errors.APIError:
+                    raise
+                except Exception as exc:
+                    if _is_timeout_exception(exc) and attempt < self.max_attempts:
+                        delay = min(
+                            RETRY_INITIAL_DELAY_SEC * (RETRY_EXP_BASE ** (attempt - 1)),
+                            RETRY_MAX_DELAY_SEC,
+                        )
+                        time.sleep(delay)
+                        continue
+                    raise
+
+            parsed = getattr(response, "parsed", None)
+            if isinstance(parsed, InterviewAnswerFeedback):
+                return "evaluated", parsed, None
+
+            raw_json = (getattr(response, "text", None) or "").strip()
+            if not raw_json:
+                return (
+                    "ai_unavailable",
+                    None,
+                    "AI feedback was empty. Your answer has been saved safely.",
+                )
+            feedback = InterviewAnswerFeedback.model_validate(json.loads(raw_json))
+            return "evaluated", feedback, None
+
+        except genai_errors.APIError as exc:
+            code = getattr(exc, "code", None)
+            return (
+                "ai_unavailable",
+                None,
+                f"AI feedback is temporarily unavailable (HTTP {code or 'error'}). Your answer was saved.",
+            )
+        except (ValidationError, json.JSONDecodeError):
+            return (
+                "ai_unavailable",
+                None,
+                "AI feedback could not be parsed safely. Your answer was saved.",
+            )
+        except Exception:
+            return (
+                "ai_unavailable",
+                None,
+                "AI feedback is temporarily unavailable. Your answer was saved.",
+            )
+
+    def summarize_interview_session(
+        self,
+        target_role: str,
+        interview_type: str,
+        difficulty: str,
+        qa_pairs: List[Tuple[str, str]],
+    ) -> Tuple[Optional[InterviewOverallFeedback], Optional[str]]:
+        """Generate a concise overall interview summary from answered Q&A pairs."""
+        if not self.is_configured() or not qa_pairs:
+            return None, None
+
+        system_instruction = (
+            "You are CareerMind's mock interview coach. Summarize the completed session "
+            "grounded strictly in the candidate's submitted answers. Provide a concise "
+            "summary, key_strengths (up to 3), priority_improvements (up to 3), and "
+            "next_steps (up to 3). Do not invent scores or hiring predictions."
+        )
+        formatted = "\n\n".join(
+            f"Q{idx}: {q}\nAnswer: {a[:1000]}"
+            for idx, (q, a) in enumerate(qa_pairs[:8], start=1)
+        )
+        prompt = (
+            f"Target Role: {target_role}\n"
+            f"Interview Type: {interview_type} | Difficulty: {difficulty}\n\n"
+            f"{formatted}"
+        )
+
+        config = genai_types.GenerateContentConfig(
+            system_instruction=system_instruction,
+            response_mime_type="application/json",
+            response_schema=InterviewOverallFeedback,
+            temperature=0.2,
+            max_output_tokens=2048,
+        )
+
+        try:
+            client = self._build_client()
+            response = client.models.generate_content(
+                model=self.model,
+                contents=prompt,
+                config=config,
+            )
+            parsed = getattr(response, "parsed", None)
+            if isinstance(parsed, InterviewOverallFeedback):
+                return parsed, None
+            raw_json = (getattr(response, "text", None) or "").strip()
+            if not raw_json:
+                return None, "Overall AI summary was unavailable."
+            return InterviewOverallFeedback.model_validate(json.loads(raw_json)), None
+        except Exception:
+            return None, "Overall AI summary is temporarily unavailable."
