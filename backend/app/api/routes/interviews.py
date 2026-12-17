@@ -3,6 +3,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
+from fastapi.responses import StreamingResponse
 
 from app.core.auth import AuthenticatedUser, require_student
 from app.schemas.interviews import (
@@ -19,6 +20,7 @@ from app.services.interview_service import (
     get_my_session_detail,
     list_my_sessions,
     start_interview_session,
+    stream_interview_session_start,
     submit_interview_answer,
 )
 
@@ -34,11 +36,27 @@ def create_session(
     payload: InterviewSessionCreate,
     current_user: AuthenticatedUser = Depends(require_student),
 ) -> InterviewSessionDetailResponse:
-    """Start a new mock interview session with role-relevant questions."""
+    """Start a new mock interview session with ONE dynamic Gemini opening question."""
     session_detail = start_interview_session(current_user, payload)
     return InterviewSessionDetailResponse(
         message="Mock interview session started",
         data=session_detail,
+    )
+
+
+@router.post("/stream")
+def create_session_stream(
+    payload: InterviewSessionCreate,
+    current_user: AuthenticatedUser = Depends(require_student),
+) -> StreamingResponse:
+    """Stream the opening Gemini interview question as NDJSON chunks, then emit the saved session."""
+    return StreamingResponse(
+        stream_interview_session_start(current_user, payload),
+        media_type="application/x-ndjson",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
     )
 
 
@@ -73,11 +91,15 @@ def post_answer(
     payload: InterviewAnswerSubmit,
     current_user: AuthenticatedUser = Depends(require_student),
 ) -> InterviewAnswerResponse:
-    """Save a student's answer for a session question and evaluate with Gemini when available."""
-    saved_answer = submit_interview_answer(current_user, str(session_id), payload)
+    """Save a student's answer, evaluate with Gemini, and generate the next conversational turn."""
+    saved_answer, next_question, ready_to_complete = submit_interview_answer(
+        current_user, str(session_id), payload
+    )
     return InterviewAnswerResponse(
         message="Answer submitted successfully",
         data=saved_answer,
+        next_question=next_question,
+        session_ready_to_complete=ready_to_complete,
     )
 
 

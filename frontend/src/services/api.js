@@ -754,6 +754,109 @@ export async function startInterviewSession(payload, options = {}) {
   return result.data;
 }
 
+export async function startInterviewSessionStream(payload, options = {}) {
+  const response = await authenticatedFetch("/api/interviews/sessions/stream", {
+    method: "POST",
+    body: payload,
+    json: true,
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to start mock interview session.")
+    );
+  }
+
+  if (!response.body || typeof response.body.getReader !== "function") {
+    const fallbackText = await response.text();
+    const lines = fallbackText.split("\n").filter((l) => l.trim());
+    let donePayload = null;
+    for (const line of lines) {
+      const evt = JSON.parse(line);
+      if (evt.type === "delta" && evt.text) {
+        options.onDelta?.(evt.text);
+      } else if (evt.type === "error") {
+        const err = new Error(evt.message || "Failed to generate first question.");
+        err.code = evt.code;
+        err.sessionId = evt.session_id ?? null;
+        err.retryable = evt.retryable !== false;
+        err.retryAfterSeconds =
+          typeof evt.retry_after_seconds === "number" ? evt.retry_after_seconds : null;
+        throw err;
+      } else if (evt.type === "done") {
+        donePayload = evt;
+      }
+    }
+    if (!donePayload?.data) {
+      throw new Error("Interview stream ended before the opening question was ready.");
+    }
+    return donePayload;
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let donePayload = null;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    let newlineIdx = buffer.indexOf("\n");
+    while (newlineIdx !== -1) {
+      const line = buffer.slice(0, newlineIdx).trim();
+      buffer = buffer.slice(newlineIdx + 1);
+      if (line) {
+        const evt = JSON.parse(line);
+        if (evt.type === "status") {
+          options.onStatus?.(evt);
+        } else if (evt.type === "delta" && evt.text) {
+          options.onDelta?.(evt.text);
+        } else if (evt.type === "error") {
+          const err = new Error(
+            evt.message || "Unable to generate your first interview question."
+          );
+          err.code = evt.code;
+          err.sessionId = evt.session_id ?? null;
+          err.retryable = evt.retryable !== false;
+          err.retryAfterSeconds =
+            typeof evt.retry_after_seconds === "number" ? evt.retry_after_seconds : null;
+          throw err;
+        } else if (evt.type === "done") {
+          donePayload = evt;
+        }
+      }
+      newlineIdx = buffer.indexOf("\n");
+    }
+  }
+
+  const remaining = buffer.trim();
+  if (remaining) {
+    const evt = JSON.parse(remaining);
+    if (evt.type === "error") {
+      const err = new Error(
+        evt.message || "Unable to generate your first interview question."
+      );
+      err.code = evt.code;
+      err.sessionId = evt.session_id ?? null;
+      err.retryable = evt.retryable !== false;
+      err.retryAfterSeconds =
+        typeof evt.retry_after_seconds === "number" ? evt.retry_after_seconds : null;
+      throw err;
+    } else if (evt.type === "done") {
+      donePayload = evt;
+    }
+  }
+
+  if (!donePayload?.data) {
+    throw new Error("Interview stream ended before the opening question was ready.");
+  }
+  return donePayload;
+}
+
 export async function getMyInterviewSessions(options = {}) {
   const response = await authenticatedFetch("/api/interviews/sessions/me", {
     accessToken: options.accessToken ?? null,
@@ -808,7 +911,11 @@ export async function submitInterviewAnswer(sessionId, payload, options = {}) {
   }
 
   const result = await response.json();
-  return result.data;
+  return {
+    answer: result.data,
+    next_question: result.next_question ?? null,
+    session_ready_to_complete: Boolean(result.session_ready_to_complete),
+  };
 }
 
 export async function completeInterviewSession(sessionId, options = {}) {

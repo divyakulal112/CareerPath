@@ -423,6 +423,7 @@
   0% {
     background-position: 200% 0;
   }
+
   100% {
     background-position: -200% 0;
   }
@@ -708,6 +709,7 @@
 
 /* Responsive */
 @media (max-width: 1050px) {
+
   .mi-landing-grid,
   .mi-criteria-grid,
   .mi-feedback-columns {
@@ -725,4 +727,469 @@
   .mi-option-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+
+/* ---------- Phase 1 Personas & Conversational Transcript ---------- */
+.mi-persona-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mi-persona-card {
+  text-align: left;
+  padding: 12px 13px;
+  border-radius: 13px;
+  border: 1px solid #e3ddf6;
+  background: #fbfaff;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: all 0.16s ease;
+}
+
+.mi-persona-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #5b46b0;
+}
+
+.mi-persona-top strong {
+  font-size: 13px;
+  color: #1f1d33;
+}
+
+.mi-persona-card span {
+  font-size: 11.5px;
+  color: #6d6887;
+  line-height: 1.45;
+}
+
+.mi-persona-card.is-selected {
+  border-color: #755fd6;
+  background: linear-gradient(135deg, #f3efff, #eef5ff);
+  box-shadow: 0 6px 14px rgba(117, 95, 214, 0.14);
+}
+
+.mi-pill.is-persona {
+  background: #eae4ff;
+  color: #483496;
+  border: 1px solid #d5c8fb;
+}
+
+.mi-transcript-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mi-turn-card.is-follow-up {
+  margin-left: 24px;
+  border-left: 3px solid #7c66dc;
+}
+
+.mi-question-card.is-follow-up-prompt {
+  border-color: #c8bbf4;
+  background: linear-gradient(180deg, #ffffff 0%, #faf8ff 100%);
+}
+
+.mi-question-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mi-transcript-question {
+  margin: 0 0 12px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: #1f1d33;
+}
+
+.mi-turn-candidate {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #faf9ff;
+  border: 1px solid #ece8f8;
+}
+
+.mi-candidate-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+  color: #756e94;
+  margin-bottom: 4px;
+}
+
+.mi-turn-candidate p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #363252;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.mi-feedback-list-box h5 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #241f3f;
+}
+
+.mi-feedback-title h4 {
+  margin: 0;
+  font-size: 15px;
+  color: #1f1d33;
+}
+
+.mi-tip-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.mi-char-hint {
+  font-size: 12px;
+  color: #7d7896;
+}
+
+.mi-ready-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: linear-gradient(135deg, #f3efff, #edf5ff);
+  border-color: #d8cdf8;
+}
+
+.mi-ready-card h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  color: #1f1d33;
+}
+
+.mi-ready-card p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #555072;
+}
+
+@media (max-width: 900px) {
+  .mi-persona-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mi-turn-card.is-follow-up {
+    margin-left: 10px;
+  }
+}
+
+
+/* ---------- Phase 2 Voice Interaction & Captions ---------- */
+.mi-status-indicators {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mi-live-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.mi-live-state.is-waiting {
+  background: #f3f2f8;
+  color: #65607d;
+}
+
+.mi-live-state.is-speaking {
+  background: #efeaff;
+  color: #533fa4;
+  border: 1px solid #d7cafb;
+}
+
+.mi-live-state.is-recording {
+  background: #fff0f3;
+  color: #b82d49;
+  border: 1px solid #f7c2ce;
+}
+
+.mi-live-state.is-ready {
+  background: #eaf8f0;
+  color: #1f7649;
+  border: 1px solid #c2ebd4;
+}
+
+.mi-speech-panel {
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #faf9ff;
+  border: 1px solid #e9e4f8;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mi-speech-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mi-speech-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #4b446e;
+}
+
+.mi-speaking-dot {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ece5ff;
+  color: #5b46b0;
+  font-size: 11px;
+}
+
+.mi-speech-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.mi-captions-box {
+  padding: 11px 14px;
+  border-radius: 11px;
+  background: #ffffff;
+  border: 1px solid #ece8f8;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mi-captions-box.is-speaking {
+  border-color: #9e8be8;
+  box-shadow: 0 0 0 3px rgba(122, 101, 220, 0.1);
+}
+
+.mi-captions-tag {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #777096;
+  margin-bottom: 3px;
+}
+
+.mi-captions-box p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #2b2745;
+  line-height: 1.55;
+}
+
+.mi-voice-bar {
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mi-mode-switcher {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f3effc;
+  border: 1px solid #e5dff6;
+  gap: 4px;
+}
+
+.mi-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: #5b557a;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.mi-mode-btn.is-active {
+  background: #ffffff;
+  color: #533fa4;
+  box-shadow: 0 3px 10px rgba(91, 70, 176, 0.12);
+}
+
+.mi-voice-controls-card {
+  padding: 13px 15px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #f8f6ff, #f2f7ff);
+  border: 1px solid #e2dbf7;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.mi-voice-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.mi-privacy-hint {
+  font-size: 12px;
+  color: #6a6486;
+}
+
+.mi-interim-box {
+  padding: 8px 12px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px dashed #c8bbf2;
+  font-size: 13px;
+  color: #3a345c;
+}
+
+.mi-interim-box span {
+  font-weight: 700;
+  color: #5b46b0;
+}
+
+.mi-voice-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: #5e587a;
+}
+
+.mi-voice-note.is-error {
+  color: #b4314c;
+}
+
+.mi-voice-error,
+.mi-voice-unsupported {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.mi-voice-error {
+  background: #fff3f5;
+  border: 1px solid #f7c7d1;
+  color: #a92843;
+}
+
+.mi-voice-unsupported {
+  background: #fffaf0;
+  border: 1px solid #f4dea8;
+  color: #8f6110;
+}
+
+.mi-eval-deferred-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #f5f3ff;
+  border: 1px solid #e2dafc;
+  color: #554880;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.mi-preparing-card {
+  padding: 26px;
+}
+
+.mi-preparing-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.mi-preparing-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  color: #3a2f6b;
+}
+
+.mi-preparing-status h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  color: #211a44;
+}
+
+.mi-preparing-status p {
+  margin: 0;
+  font-size: 14px;
+  color: #5c557a;
+}
+
+.mi-preparing-stream {
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f8f6ff 0%, #f1f6ff 100%);
+  border: 1px solid #dfd7fb;
+}
+
+.mi-preparing-stream p {
+  margin: 10px 0 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: #1f193d;
+  font-weight: 500;
+}
+
+.mi-preparing-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  color: #9f2540;
+}
+
+.mi-preparing-error h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  color: #7d1b32;
+}
+
+.mi-preparing-error p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: #6b3140;
+  line-height: 1.5;
+}
+
+.mi-preparing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
