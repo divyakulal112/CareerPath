@@ -1099,3 +1099,199 @@ export async function deleteNotification(notificationId, options = {}) {
   notifyNotificationBellRefresh();
   return result;
 }
+
+// Authenticated College Administrator Portal APIs
+export async function getAdminOverview(options = {}) {
+  const response = await authenticatedFetch("/api/admin/overview", {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load admin overview.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function getAdminPlacements(options = {}) {
+  const response = await authenticatedFetch("/api/admin/placements", {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load placement summary.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function getAdminStudents(filters = {}, options = {}) {
+  const params = new URLSearchParams();
+  if (typeof filters.search === "string" && filters.search.trim()) {
+    params.set("search", filters.search.trim());
+  }
+  if (typeof filters.course === "string" && filters.course.trim()) {
+    params.set("course", filters.course.trim());
+  }
+  if (
+    filters.graduation_year !== undefined &&
+    filters.graduation_year !== null &&
+    String(filters.graduation_year).trim() !== ""
+  ) {
+    params.set("graduation_year", String(filters.graduation_year).trim());
+  }
+  if (
+    typeof filters.readiness === "string" &&
+    filters.readiness.trim() &&
+    filters.readiness !== "all"
+  ) {
+    params.set("readiness", filters.readiness.trim());
+  }
+  if (typeof filters.page === "number" && filters.page >= 1) {
+    params.set("page", String(filters.page));
+  }
+  if (typeof filters.page_size === "number" && filters.page_size >= 1) {
+    params.set("page_size", String(filters.page_size));
+  }
+
+  const qs = params.toString();
+  const path = qs ? `/api/admin/students?${qs}` : "/api/admin/students";
+
+  const response = await authenticatedFetch(path, {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load student directory.")
+    );
+  }
+
+  const result = await response.json();
+  return (
+    result.data || {
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 20,
+      total_pages: 0,
+      available_courses: [],
+      available_graduation_years: [],
+    }
+  );
+}
+
+export async function getAdminStudentDetail(profileId, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/admin/students/${encodeURIComponent(profileId)}`,
+    {
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load student details.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function fetchAdminStudentResumePdf(
+  profileId,
+  recordId,
+  options = {}
+) {
+  const params = new URLSearchParams();
+  params.set("record_kind", options.recordKind || "uploaded_pdf");
+  if (options.download) {
+    params.set("download", "true");
+  }
+
+  const response = await authenticatedFetch(
+    `/api/admin/students/${encodeURIComponent(profileId)}/resumes/${encodeURIComponent(recordId)}/pdf?${params.toString()}`,
+    {
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load student resume PDF.")
+    );
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") || "";
+  const match = disposition.match(/filename="?([^";\n]+)"?/i);
+  const filename = match?.[1]?.trim() || options.fallbackFileName || "student_resume.pdf";
+  return { blob, filename };
+}
+
+export async function getAdminStudentResumePdfMeta(
+  profileId,
+  recordId,
+  options = {}
+) {
+  const params = new URLSearchParams();
+  params.set("record_kind", options.recordKind || "uploaded_pdf");
+
+  const response = await authenticatedFetch(
+    `/api/admin/students/${encodeURIComponent(profileId)}/resumes/${encodeURIComponent(recordId)}/pdf/meta?${params.toString()}`,
+    {
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to inspect student resume PDF.")
+    );
+  }
+
+  const result = await response.json();
+  return result.data;
+}
+
+export async function fetchAdminStudentResumePageImage(
+  profileId,
+  recordId,
+  pageNumber,
+  options = {}
+) {
+  const params = new URLSearchParams();
+  params.set("record_kind", options.recordKind || "uploaded_pdf");
+  if (typeof options.zoom === "number") {
+    params.set("zoom", String(options.zoom));
+  }
+
+  const response = await authenticatedFetch(
+    `/api/admin/students/${encodeURIComponent(profileId)}/resumes/${encodeURIComponent(recordId)}/pdf/pages/${encodeURIComponent(String(pageNumber))}?${params.toString()}`,
+    {
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to render resume page preview.")
+    );
+  }
+
+  return response.blob();
+}

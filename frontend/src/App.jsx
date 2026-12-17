@@ -21,6 +21,12 @@ import MockInterviews from "./pages/MockInterviews";
 import Resume from "./pages/Resume";
 import ComingSoon from "./pages/ComingSoon";
 import AdminDashboard from "./pages/AdminDashboard";
+import AdminLayout from "./components/admin/AdminLayout";
+import AdminStudents from "./pages/admin/AdminStudents";
+import AdminPlacements from "./pages/admin/AdminPlacements";
+import AdminTrainingEvents from "./pages/admin/AdminTrainingEvents";
+import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
+import AdminReports from "./pages/admin/AdminReports";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 
@@ -62,7 +68,14 @@ function App() {
         </Route>
 
         <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
-          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminDashboard />} />
+            <Route path="students" element={<AdminStudents />} />
+            <Route path="placements" element={<AdminPlacements />} />
+            <Route path="training-events" element={<AdminTrainingEvents />} />
+            <Route path="announcements" element={<AdminAnnouncements />} />
+            <Route path="reports" element={<AdminReports />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<RoleHomeRedirect />} />

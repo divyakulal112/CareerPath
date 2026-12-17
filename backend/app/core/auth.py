@@ -124,3 +124,15 @@ def require_student(
             detail="Only student accounts can access this resource.",
         )
     return current_user
+
+
+def require_admin(
+    current_user: AuthenticatedUser = Depends(get_current_user),
+) -> AuthenticatedUser:
+    """Ensure the authenticated user holds the verified admin role."""
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only administrator accounts can access this resource.",
+        )
+    return current_user

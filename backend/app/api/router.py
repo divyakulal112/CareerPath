@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from app.api.routes.achievements import router as achievements_router
+from app.api.routes.admin import router as admin_router
 from app.api.routes.applications import router as applications_router
 from app.api.routes.career import router as career_router
 from app.api.routes.career_goals import router as career_goals_router
@@ -26,3 +27,4 @@ api_router.include_router(applications_router)
 api_router.include_router(interviews_router)
 api_router.include_router(achievements_router)
 api_router.include_router(notifications_router)
+api_router.include_router(admin_router)
