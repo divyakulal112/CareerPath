@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { STUDENT_NAV_SECTIONS } from "../../config/studentNavigation";
 import Sidebar from "./Sidebar";
@@ -17,6 +17,22 @@ function Layout({ sections = STUDENT_NAV_SECTIONS }) {
   function closeSidebar() {
     setSidebarOpen(false);
   }
+
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setSidebarOpen(false);
+      }
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [sidebarOpen]);
 
   return (
     <div className="app-layout">

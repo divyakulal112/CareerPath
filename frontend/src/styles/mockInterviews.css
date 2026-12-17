@@ -1193,3 +1193,40 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+
+@media (max-width: 600px) {
+  .mi-card,
+  .mi-preparing-card {
+    padding: 16px;
+  }
+
+  .mi-session-bar-top,
+  .mi-question-meta,
+  .mi-question-actions,
+  .mi-ready-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .mi-session-bar-actions,
+  .mi-preparing-actions,
+  .mi-voice-action-row {
+    width: 100%;
+  }
+
+  .mi-session-bar-actions button,
+  .mi-preparing-actions button,
+  .mi-question-actions button,
+  .mi-ready-card button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .mi-option-grid,
+  .mi-option-grid.is-three {
+    grid-template-columns: 1fr;
+  }
+}

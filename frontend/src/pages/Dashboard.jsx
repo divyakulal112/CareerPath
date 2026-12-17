@@ -1,12 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  DashboardEmptyState,
-  DashboardPanel,
-} from "../components/dashboard/DashboardPanel";
-import NavIcon from "../components/layout/NavIcon";
+  AlertCircle,
+  ArrowRight,
+  Briefcase,
+  CalendarClock,
+  CheckCircle2,
+  Compass,
+  RefreshCw,
+  Sparkles,
+  Target,
+  Trophy,
+} from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import {
+  getMyAchievements,
   getMyApplications,
   getMyGoals,
   getMyProfile,
@@ -21,7 +29,6 @@ import {
 } from "../utils/careerGoalsStorage";
 import {
   formatDisplayDate,
-  getActiveGoalProgress,
   getRoadmapPreview,
   getTodayIsoDate,
   getUpcomingGoalDeadlines,
@@ -30,23 +37,57 @@ import {
   getProfileCompletion,
   mapApiProfileToForm,
 } from "../utils/profileStorage";
+import "../styles/dashboardMinimal.css";
 
-function getDisplayName(user, profile) {
+function getTimeBasedGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function getStudentDisplayName(user, profile) {
   const fromProfile = profile?.full_name?.trim();
+  if (fromProfile) return fromProfile.split(/\s+/)[0];
   const fromMetadata =
     user?.user_metadata?.full_name?.trim() || user?.user_metadata?.name?.trim();
-  const fromEmail = user?.email ? user.email.split("@")[0] : "";
-  const name = fromProfile || fromMetadata || fromEmail || "Student";
-  return name.split(" ")[0];
+  if (fromMetadata) return fromMetadata.split(/\s+/)[0];
+  if (user?.email) return user.email.split("@")[0];
+  return "there";
+}
+
+function getUpcomingApplicationDeadlines(applications, todayIso) {
+  const today = new Date(`${todayIso}T00:00:00`);
+  return (applications || [])
+    .filter(
+      (app) =>
+        app.deadline_date &&
+        ["Saved", "Applied", "Interview"].includes(app.status || "Saved")
+    )
+    .map((app) => {
+      const target = new Date(`${String(app.deadline_date).slice(0, 10)}T00:00:00`);
+      const daysLeft = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+      return {
+        id: `app-${app.id}`,
+        title: app.title,
+        subtitle: app.company
+          ? `${app.company} · Application deadline`
+          : "Application deadline",
+        dateIso: String(app.deadline_date).slice(0, 10),
+        daysLeft,
+        to: "/applications",
+      };
+    })
+    .filter((item) => !Number.isNaN(item.daysLeft) && item.daysLeft >= 0 && item.daysLeft <= 30);
 }
 
 function Dashboard() {
   const auth = useAuth();
   const user = auth?.user ?? null;
   const accessToken = auth?.session?.access_token ?? null;
-  const userId = user?.id ?? null;
 
   const [todayIso] = useState(() => getTodayIsoDate());
+  const [greeting] = useState(() => getTimeBasedGreeting());
   const [reloadNonce, setReloadNonce] = useState(0);
 
   const [profile, setProfile] = useState(null);
@@ -55,10 +96,10 @@ function Dashboard() {
   const [roadmapTasks, setRoadmapTasks] = useState([]);
   const [applications, setApplications] = useState([]);
   const [resumes, setResumes] = useState([]);
+  const [achievementsData, setAchievementsData] = useState(null);
 
   const [loading, setLoading] = useState(() => Boolean(accessToken));
-  const [profileError, setProfileError] = useState(null);
-  const [loadWarning, setLoadWarning] = useState(null);
+  const [loadWarning, setLoadWarning] = useState("");
 
   useEffect(() => {
     if (!accessToken) {
@@ -68,10 +109,9 @@ function Dashboard() {
     const controller = new AbortController();
     let cancelled = false;
 
-    async function loadDashboardData() {
+    async function loadOverview() {
       setLoading(true);
-      setProfileError(null);
-      setLoadWarning(null);
+      setLoadWarning("");
 
       const results = await Promise.allSettled([
         getMyProfile(accessToken, { signal: controller.signal }),
@@ -80,6 +120,7 @@ function Dashboard() {
         getMyRoadmapTasks(accessToken, { signal: controller.signal }),
         getMyApplications({ accessToken, signal: controller.signal }),
         getMyResumes(accessToken, { signal: controller.signal }),
+        getMyAchievements({ accessToken, signal: controller.signal }),
       ]);
 
       if (cancelled || controller.signal.aborted) {
@@ -93,25 +134,23 @@ function Dashboard() {
         tasksRes,
         appsRes,
         resumesRes,
+        achievementsRes,
       ] = results;
 
-      const failedSections = [];
+      const failed = [];
 
       if (profileRes.status === "fulfilled") {
         setProfile(profileRes.value);
       } else {
         setProfile(null);
-        setProfileError(
-          profileRes.reason?.message || "Unable to load your profile."
-        );
-        failedSections.push("profile");
+        failed.push("profile");
       }
 
       if (skillsRes.status === "fulfilled") {
         setSkills(Array.isArray(skillsRes.value) ? skillsRes.value : []);
       } else {
         setSkills([]);
-        failedSections.push("skills");
+        failed.push("skills");
       }
 
       if (goalsRes.status === "fulfilled") {
@@ -119,7 +158,7 @@ function Dashboard() {
         setGoals(rawGoals.map(mapApiGoalToUi));
       } else {
         setGoals([]);
-        failedSections.push("career goals");
+        failed.push("career goals");
       }
 
       if (tasksRes.status === "fulfilled") {
@@ -127,14 +166,14 @@ function Dashboard() {
         setRoadmapTasks(rawTasks.map(mapApiTaskToUi));
       } else {
         setRoadmapTasks([]);
-        failedSections.push("roadmap tasks");
+        failed.push("roadmap");
       }
 
       if (appsRes.status === "fulfilled") {
         setApplications(Array.isArray(appsRes.value) ? appsRes.value : []);
       } else {
         setApplications([]);
-        failedSections.push("applications");
+        failed.push("applications");
       }
 
       if (resumesRes.status === "fulfilled") {
@@ -143,16 +182,22 @@ function Dashboard() {
         setResumes([]);
       }
 
-      if (failedSections.length > 0) {
+      if (achievementsRes.status === "fulfilled") {
+        setAchievementsData(achievementsRes.value || null);
+      } else {
+        setAchievementsData(null);
+      }
+
+      if (failed.length > 0) {
         setLoadWarning(
-          `Some dashboard data (${failedSections.join(", ")}) could not be loaded. Check that the backend is running.`
+          `Some overview data (${failed.join(", ")}) could not be loaded.`
         );
       }
 
       setLoading(false);
     }
 
-    loadDashboardData();
+    loadOverview();
 
     return () => {
       cancelled = true;
@@ -160,96 +205,165 @@ function Dashboard() {
     };
   }, [accessToken, reloadNonce]);
 
-  const displayName = getDisplayName(user, profile);
-  const completion = getProfileCompletion(
-    profile ? mapApiProfileToForm(profile, userId) : {}
+  const studentName = getStudentDisplayName(user, profile);
+  const profileForm = mapApiProfileToForm(profile, user);
+  const completion = getProfileCompletion(profileForm);
+
+  const overallRoadmap = calculateRoadmapProgress(roadmapTasks);
+  const roadmapPreview = getRoadmapPreview(goals, roadmapTasks, 1);
+  const nextTask = roadmapPreview.nextTasks[0] || null;
+
+  const unlockedCount = achievementsData?.summary?.unlocked_count ?? null;
+  const totalMilestones = achievementsData?.summary?.total_count ?? null;
+
+  // Combine real upcoming goal & application deadlines (shown ONLY when real reminders exist)
+  const goalReminders = getUpcomingGoalDeadlines(goals, todayIso, 3).map(
+    ({ goal, daysLeft }) => ({
+      id: `goal-${goal.id}`,
+      title: goal.targetRole,
+      subtitle: "Career goal target date",
+      dateIso: goal.targetDate,
+      daysLeft,
+      to: "/learning-roadmap",
+    })
   );
+  const appReminders = getUpcomingApplicationDeadlines(applications, todayIso);
+  const upcomingReminders = [...goalReminders, ...appReminders]
+    .sort((a, b) => a.daysLeft - b.daysLeft)
+    .slice(0, 3);
 
-  const activeGoals = goals.filter((goal) => goal.status !== "Completed");
-  const overallProgress = calculateRoadmapProgress(roadmapTasks);
-  const completedTasks = overallProgress.completedTasks;
-  const goalProgressList = getActiveGoalProgress(goals, roadmapTasks).slice(0, 3);
-  const roadmapPreview = getRoadmapPreview(goals, roadmapTasks);
-  const upcomingDeadlines = getUpcomingGoalDeadlines(goals, todayIso);
+  // Determine one focused "Next Step" from real student data
+  let nextStep = null;
+  if (!loading) {
+    if (!profile || completion.percentage < 100) {
+      nextStep = {
+        eyebrow: "NEXT STEP",
+        title: profile ? "Complete your student profile" : "Set up your student profile",
+        description: profile
+          ? `You've completed ${completion.completedFields} of ${completion.totalFields} profile fields. Finishing your profile improves opportunity matching and mock interviews.`
+          : "Add your education, specialization, and target career role to unlock personalized career tools.",
+        cta: profile ? "Finish Profile" : "Create Profile",
+        to: "/profile",
+      };
+    } else if (skills.length === 0) {
+      nextStep = {
+        eyebrow: "NEXT STEP",
+        title: "Add your core skills",
+        description:
+          "Build your skills inventory so Career Explorer can calculate accurate skill alignment for jobs and internships.",
+        cta: "Add Skills",
+        to: "/skills",
+      };
+    } else if (nextTask && roadmapPreview.goal) {
+      nextStep = {
+        eyebrow: "CONTINUE WHERE YOU LEFT OFF",
+        title: nextTask.title,
+        description: `Next task on your ${roadmapPreview.goal.targetRole} roadmap (${roadmapPreview.progress.completedTasks}/${roadmapPreview.progress.totalTasks} tasks completed).`,
+        cta: "Open Learning Roadmap",
+        to: "/learning-roadmap",
+      };
+    } else if (resumes.length === 0) {
+      nextStep = {
+        eyebrow: "NEXT STEP",
+        title: "Build or analyze your resume",
+        description:
+          "Create an ATS-friendly resume or upload a PDF for structured feedback tailored to your target role.",
+        cta: "Open Resume Builder",
+        to: "/resume",
+      };
+    } else if (applications.length === 0) {
+      nextStep = {
+        eyebrow: "NEXT STEP",
+        title: "Explore matching opportunities",
+        description:
+          "Browse live jobs and internships matched to your skills and save promising roles to your tracker.",
+        cta: "Open Career Explorer",
+        to: "/career-explorer",
+      };
+    } else {
+      nextStep = {
+        eyebrow: "RECOMMENDED PRACTICE",
+        title: "Practice with a Mock Interview",
+        description: profile?.target_role
+          ? `Sharpen your responses for ${profile.target_role} with a dynamic, role-specific AI interview.`
+          : "Sharpen your technical, behavioral, and HR interview responses with realistic practice sessions.",
+        cta: "Start Mock Interview",
+        to: "/mock-interviews",
+      };
+    }
+  }
 
-  const savedApplicationsCount = applications.filter(
-    (app) => app.status === "Saved"
-  ).length;
-  const appliedApplicationsCount = applications.filter(
-    (app) => app.status !== "Saved"
-  ).length;
-  const recentApplications = applications.slice(0, 4);
-
-  const overviewCards = [
+  const statItems = [
     {
-      label: "Total Skills",
-      value: loading ? "…" : String(skills.length),
-      note:
-        skills.length > 0
-          ? "Synced with My Skills"
-          : "No skills added yet",
-      icon: "skills",
+      label: "Skills",
+      value: loading ? "—" : String(skills.length),
+      meta: skills.length === 1 ? "1 skill tracked" : `${skills.length} skills tracked`,
+      icon: Sparkles,
+      tone: "is-lavender",
       to: "/skills",
     },
     {
-      label: "Active Career Goals",
-      value: loading ? "…" : String(activeGoals.length),
-      note:
-        overallProgress.totalTasks > 0
-          ? `${completedTasks}/${overallProgress.totalTasks} tasks · ${overallProgress.percentage}% progress`
-          : goals.length > 0
-          ? `${goals.length} total goal${goals.length === 1 ? "" : "s"}`
-          : "No goals defined yet",
-      icon: "goal",
+      label: "Roadmap Progress",
+      value: loading ? "—" : `${overallRoadmap.percentage}%`,
+      meta:
+        overallRoadmap.totalTasks > 0
+          ? `${overallRoadmap.completedTasks} of ${overallRoadmap.totalTasks} tasks`
+          : `${goals.length} career ${goals.length === 1 ? "goal" : "goals"}`,
+      icon: Target,
+      tone: "is-blue",
       to: "/learning-roadmap",
     },
     {
-      label: "Resume Status",
-      value: loading
-        ? "…"
-        : resumes.length > 0
-        ? `${resumes.length} Saved`
-        : "Not created",
-      note:
-        resumes.length > 0
-          ? resumes[0]?.title || "Saved in Resume Builder"
-          : "Create a resume in Resume Builder",
-      icon: "resume",
-      to: "/resume",
+      label: "Applications",
+      value: loading ? "—" : String(applications.length),
+      meta:
+        applications.length > 0
+          ? `${applications.filter((a) => a.status !== "Saved").length} submitted`
+          : "None tracked yet",
+      icon: Briefcase,
+      tone: "is-lavender",
+      to: "/applications",
     },
     {
-      label: "Applications",
-      value: loading ? "…" : String(applications.length),
-      note:
-        applications.length > 0
-          ? `${savedApplicationsCount} saved · ${appliedApplicationsCount} active`
-          : "No applications tracked yet",
-      icon: "applications",
-      to: "/applications",
+      label: "Milestones",
+      value: loading
+        ? "—"
+        : unlockedCount !== null && totalMilestones !== null
+        ? `${unlockedCount}/${totalMilestones}`
+        : "—",
+      meta:
+        achievementsData?.summary
+          ? `${achievementsData.summary.completion_percent}% unlocked`
+          : "View achievements",
+      icon: Trophy,
+      tone: "is-blue",
+      to: "/achievements",
     },
   ];
 
   return (
-    <div className="student-dashboard">
-      {/* 1 & 2. Welcome + profile completion */}
-      <section className="dash-hero">
-        <div className="dash-hero-text">
-          <p className="eyebrow">STUDENT DASHBOARD</p>
-          <h1>Welcome back, {displayName}!</h1>
-          <p>
+    <div className="min-dash">
+      {/* 1. Personalized Welcome & Compact Progress Summary */}
+      <section className="min-dash-hero">
+        <div className="min-dash-greeting">
+          <p className="eyebrow">CAREER OVERVIEW</p>
+          <h1>
+            {greeting}, {studentName}
+          </h1>
+          <p className="min-dash-subtitle">
             {profile?.target_role
-              ? `You're working towards becoming a ${profile.target_role}. Here's where you stand today.`
-              : "Track your profile, skills, learning roadmap, resume, and applications in one place."}
+              ? `Welcome back! Ready to make progress toward becoming a ${profile.target_role}?`
+              : "Welcome back! Ready to make progress toward your career goals?"}
           </p>
         </div>
 
-        <div className="dash-hero-progress">
-          <div className="dash-hero-progress-top">
+        <div className="min-dash-progress-card">
+          <div className="min-dash-progress-head">
             <span>Profile completion</span>
-            <strong>{loading ? "…" : `${completion.percentage}%`}</strong>
+            <strong>{loading ? "—" : `${completion.percentage}%`}</strong>
           </div>
           <div
-            className="progress-track"
+            className="min-dash-progress-track"
             role="progressbar"
             aria-label="Profile completion"
             aria-valuenow={loading ? 0 : completion.percentage}
@@ -257,288 +371,131 @@ function Dashboard() {
             aria-valuemax={100}
           >
             <div
-              className="progress-fill"
+              className="min-dash-progress-fill"
               style={{ width: `${loading ? 0 : completion.percentage}%` }}
             />
           </div>
-          <small>
-            {loading
-              ? "Loading your dashboard..."
-              : profileError
-              ? "Profile could not be loaded. Check that the backend is running."
-              : profile
-              ? `${completion.completedFields} of ${completion.totalFields} fields completed`
-              : "You haven't created your profile yet."}
-          </small>
-          {!loading && completion.percentage < 100 && (
-            <Link to="/profile" className="dash-hero-cta">
-              {profile ? "Complete your profile" : "Create your profile"}
-              <NavIcon name="arrow" size={14} />
-            </Link>
-          )}
+          <div className="min-dash-progress-foot">
+            <span>
+              {loading
+                ? "Syncing your overview..."
+                : `${completion.completedFields} of ${completion.totalFields} profile fields`}
+            </span>
+            {!loading && completion.percentage < 100 && (
+              <Link to="/profile">Update</Link>
+            )}
+          </div>
         </div>
       </section>
 
       {loadWarning && (
-        <div className="status-banner status-error" role="alert">
-          <span>{loadWarning}</span>
+        <div className="min-dash-alert" role="alert">
+          <div className="min-dash-alert-text">
+            <AlertCircle size={16} aria-hidden="true" />
+            <span>{loadWarning}</span>
+          </div>
           <button
             type="button"
-            className="btn-secondary btn-sm"
+            className="min-dash-retry-btn"
             onClick={() => setReloadNonce((n) => n + 1)}
           >
+            <RefreshCw size={13} />
             Retry
           </button>
         </div>
       )}
 
-      {/* 3. Overview cards */}
-      <section className="dash-stats" aria-label="Overview">
-        {overviewCards.map((card) => (
-          <Link key={card.label} to={card.to} className="dash-stat-card">
-            <span className="dash-stat-icon">
-              <NavIcon name={card.icon} size={18} />
-            </span>
-            <div>
-              <p>{card.label}</p>
-              <h3>{card.value}</h3>
-              <small>{card.note}</small>
-            </div>
-          </Link>
-        ))}
+      {/* 2. Essential Real-Data Metrics */}
+      <section className="min-dash-stats" aria-label="Career statistics">
+        {statItems.map((stat) => {
+          const IconComponent = stat.icon;
+          return (
+            <Link key={stat.label} to={stat.to} className="min-dash-stat">
+              <span className={`min-dash-stat-icon ${stat.tone}`} aria-hidden="true">
+                <IconComponent size={18} />
+              </span>
+              <div className="min-dash-stat-body">
+                <p>{stat.label}</p>
+                <h2>{stat.value}</h2>
+                <span>{stat.meta}</span>
+              </div>
+            </Link>
+          );
+        })}
       </section>
 
-      <div className="dash-grid">
-        <div className="dash-col-main">
-          {/* 4. Career progress */}
-          <DashboardPanel
-            title="Career Progress"
-            subtitle={
-              overallProgress.totalTasks > 0
-                ? `Overall roadmap progress: ${completedTasks}/${overallProgress.totalTasks} tasks completed (${overallProgress.percentage}%)`
-                : "Roadmap completion for your active career goals"
-            }
-            icon="trend"
-            actionLabel="View roadmap"
-            actionTo="/learning-roadmap"
-          >
-            {loading ? (
-              <p className="dash-footnote">Loading career progress...</p>
-            ) : goalProgressList.length === 0 ? (
-              <DashboardEmptyState
-                title="No active career goals"
-                description="Set a career goal and break it into roadmap tasks to start tracking progress."
-                actionLabel="Add a career goal"
-                actionTo="/learning-roadmap"
-              />
-            ) : (
-              <ul className="dash-progress-list">
-                {goalProgressList.map(({ goal, progress }) => (
-                  <li key={goal.id}>
-                    <div className="dash-progress-row">
-                      <div>
-                        <strong>{goal.targetRole}</strong>
-                        <span>
-                          {progress.completedTasks}/{progress.totalTasks} tasks ·{" "}
-                          {goal.status}
-                        </span>
-                      </div>
-                      <span className="dash-progress-value">
-                        {progress.percentage}%
-                      </span>
-                    </div>
-                    <div className="progress-track progress-track-sm">
-                      <div
-                        className="progress-fill"
-                        style={{ width: `${progress.percentage}%` }}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </DashboardPanel>
+      {/* 3. Focused Action & Conditional Deadlines Row */}
+      <section
+        className={`min-dash-focus-grid ${
+          upcomingReminders.length === 0 ? "is-single" : ""
+        }`}
+      >
+        {/* Continue Where You Left Off / Next Step */}
+        <article className="min-dash-card min-dash-next-card">
+          {loading ? (
+            <div className="min-dash-skeleton-block" aria-label="Loading next step">
+              <div className="min-dash-skeleton-line is-sm" />
+              <div className="min-dash-skeleton-line is-lg" />
+              <div className="min-dash-skeleton-line is-md" />
+            </div>
+          ) : nextStep ? (
+            <>
+              <div className="min-dash-card-eyebrow">
+                <Compass size={14} aria-hidden="true" />
+                <span>{nextStep.eyebrow}</span>
+              </div>
+              <h2>{nextStep.title}</h2>
+              <p>{nextStep.description}</p>
+              <Link to={nextStep.to} className="min-dash-primary-link">
+                {nextStep.cta}
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </>
+          ) : (
+            <div className="min-dash-done-state">
+              <CheckCircle2 size={20} aria-hidden="true" />
+              <p>Use the sidebar to continue working on your career modules.</p>
+            </div>
+          )}
+        </article>
 
-          {/* 6. Learning roadmap preview */}
-          <DashboardPanel
-            title="Learning Roadmap"
-            subtitle={
-              roadmapPreview.goal
-                ? `${roadmapPreview.goal.targetRole} · ${roadmapPreview.progress.percentage}% complete (${roadmapPreview.progress.completedTasks}/${roadmapPreview.progress.totalTasks} tasks)`
-                : "Your upcoming learning tasks"
-            }
-            icon="roadmap"
-            actionLabel="Open roadmap"
-            actionTo="/learning-roadmap"
+        {/* Upcoming Deadlines — ONLY shown when real reminders exist */}
+        {!loading && upcomingReminders.length > 0 && (
+          <aside
+            className="min-dash-card min-dash-reminders-card"
+            aria-label="Upcoming deadlines"
           >
-            {loading ? (
-              <p className="dash-footnote">Loading roadmap tasks...</p>
-            ) : !roadmapPreview.goal ? (
-              <DashboardEmptyState
-                title="No roadmap yet"
-                description="Create a career goal to build a step-by-step learning roadmap."
-                actionLabel="Build your roadmap"
-                actionTo="/learning-roadmap"
-              />
-            ) : roadmapPreview.nextTasks.length === 0 ? (
-              <DashboardEmptyState
-                title={
-                  roadmapPreview.progress.totalTasks === 0
-                    ? "No tasks added yet"
-                    : "All tasks completed"
-                }
-                description={
-                  roadmapPreview.progress.totalTasks === 0
-                    ? "Add roadmap tasks to this goal to see your next steps here."
-                    : "Great work! Add new tasks to keep building momentum."
-                }
-                actionLabel="Manage tasks"
-                actionTo="/learning-roadmap"
-              />
-            ) : (
-              <ol className="dash-roadmap-list">
-                {roadmapPreview.nextTasks.map((task) => (
-                  <li key={task.id}>
-                    <span
-                      className={`dash-roadmap-dot ${
-                        task.status === "In Progress" ? "in-progress" : ""
-                      }`.trim()}
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <strong>{task.title}</strong>
+            <div className="min-dash-card-head">
+              <div className="min-dash-card-eyebrow">
+                <CalendarClock size={14} aria-hidden="true" />
+                <span>UPCOMING DEADLINES</span>
+              </div>
+              <Link to="/notifications" className="min-dash-subtle-link">
+                All reminders
+              </Link>
+            </div>
+
+            <ul className="min-dash-reminder-list">
+              {upcomingReminders.map((item) => (
+                <li key={item.id}>
+                  <Link to={item.to} className="min-dash-reminder-item">
+                    <div className="min-dash-reminder-days">
+                      <strong>{item.daysLeft}</strong>
+                      <span>{item.daysLeft === 1 ? "day" : "days"}</span>
+                    </div>
+                    <div className="min-dash-reminder-info">
+                      <strong>{item.title}</strong>
                       <span>
-                        {task.category} · Est. {task.estimatedDuration}
+                        {item.subtitle} · {formatDisplayDate(item.dateIso)}
                       </span>
                     </div>
-                    <span className="dash-roadmap-status">{task.status}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </DashboardPanel>
-
-          {/* 5. Career Explorer quick access */}
-          <DashboardPanel
-            title="Explore Career Opportunities"
-            subtitle="Discover live jobs and internships with skill alignment"
-            icon="explorer"
-            actionLabel="Open Career Explorer"
-            actionTo="/career-explorer"
-          >
-            <DashboardEmptyState
-              title="Browse live opportunities"
-              description={
-                profile?.target_role
-                  ? `Explore Youth4work listings aligned with your target role (${profile.target_role}) and saved skills.`
-                  : "Explore Youth4work jobs and internships with deterministic skill alignment based on your profile and skills."
-              }
-              actionLabel="Go to Career Explorer"
-              actionTo="/career-explorer"
-            />
-          </DashboardPanel>
-        </div>
-
-        <div className="dash-col-side">
-          {/* 8. Upcoming reminders */}
-          <DashboardPanel
-            title="Upcoming Reminders"
-            subtitle="Goal deadlines from your roadmap"
-            icon="calendar"
-          >
-            {loading ? (
-              <p className="dash-footnote">Loading reminders...</p>
-            ) : upcomingDeadlines.length === 0 ? (
-              <DashboardEmptyState
-                title="Nothing scheduled"
-                description="Goal target dates will appear here once you add career goals."
-              />
-            ) : (
-              <ul className="dash-reminder-list">
-                {upcomingDeadlines.map(({ goal, daysLeft }) => (
-                  <li key={goal.id}>
-                    <div className="dash-reminder-date">
-                      <strong>{daysLeft}</strong>
-                      <span>{daysLeft === 1 ? "day" : "days"}</span>
-                    </div>
-                    <div>
-                      <strong>{goal.targetRole}</strong>
-                      <span>Goal deadline · {formatDisplayDate(goal.targetDate)}</span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </DashboardPanel>
-
-          {/* 7. Recent application activity */}
-          <DashboardPanel
-            title="Recent Applications"
-            subtitle="Your latest saved and active applications"
-            icon="applications"
-            actionLabel="View tracker"
-            actionTo="/applications"
-          >
-            {loading ? (
-              <p className="dash-footnote">Loading applications...</p>
-            ) : recentApplications.length === 0 ? (
-              <DashboardEmptyState
-                title="No application activity yet"
-                description="Save opportunities from Career Explorer or add an application manually to track them here."
-                actionLabel="Open Application Tracker"
-                actionTo="/applications"
-              />
-            ) : (
-              <ol className="dash-roadmap-list">
-                {recentApplications.map((app) => (
-                  <li key={app.id}>
-                    <span
-                      className={`dash-roadmap-dot ${
-                        app.status === "Interview" || app.status === "Applied"
-                          ? "in-progress"
-                          : ""
-                      }`.trim()}
-                      aria-hidden="true"
-                    />
-                    <div>
-                      <strong>{app.title}</strong>
-                      <span>
-                        {[app.company, app.location].filter(Boolean).join(" · ") ||
-                          app.source}
-                      </span>
-                    </div>
-                    <span className="dash-roadmap-status">{app.status}</span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </DashboardPanel>
-
-          {/* 9. Achievements preview */}
-          <DashboardPanel
-            title="Achievements"
-            subtitle="Milestones you've reached"
-            icon="achievements"
-          >
-            <DashboardEmptyState
-              badge="Coming soon"
-              title="Achievements are not available yet"
-              description={
-                completedTasks > 0
-                  ? `You've completed ${completedTasks} roadmap ${
-                      completedTasks === 1 ? "task" : "tasks"
-                    }. Milestone badges will appear here when Achievements launches.`
-                  : "Complete roadmap tasks now — milestone badges will appear here when Achievements launches."
-              }
-            />
-          </DashboardPanel>
-        </div>
-      </div>
-
-      <p className="dash-footnote">
-        Dashboard metrics are synced with your CareerMind account via FastAPI
-        and Supabase.
-      </p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
+      </section>
     </div>
   );
 }

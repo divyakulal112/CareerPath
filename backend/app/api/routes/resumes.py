@@ -1,7 +1,7 @@
 """Authenticated FastAPI routes for Resume Builder, Analyzer, PDF Export, and Career Matching."""
 
 import re
-from typing import Optional
+from typing import Optional, Tuple
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
@@ -40,6 +40,37 @@ from app.services.resume_service import (
 )
 
 router = APIRouter(prefix="/api/resumes", tags=["Resumes"])
+
+PDF_MAGIC_SIGNATURE = b"%PDF-"
+
+
+async def _validate_pdf_upload(file: UploadFile) -> Tuple[str, bytes]:
+    """Validate PDF filename extension, non-empty size (<= 5 MB), and %PDF- magic signature."""
+    file_name = (file.filename or "").strip()
+    if not file_name.lower().endswith(".pdf"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only PDF files (.pdf) are supported for resume analysis.",
+        )
+
+    file_bytes = await file.read(MAX_PDF_BYTES + 1)
+    if not file_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded PDF file is empty.",
+        )
+    if len(file_bytes) > MAX_PDF_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="PDF file exceeds the 5 MB size limit.",
+        )
+    if not file_bytes.startswith(PDF_MAGIC_SIGNATURE):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid PDF file: file content must begin with a valid PDF header (%PDF-).",
+        )
+
+    return file_name, file_bytes
 
 
 @router.get("/me", response_model=ResumeListResponse)
@@ -96,29 +127,7 @@ async def analyze_resume(
     current_user: AuthenticatedUser = Depends(require_student),
 ) -> ResumeAnalysisResponse:
     """Validate and analyze an uploaded PDF resume with PyMuPDF."""
-    file_name = file.filename or "resume.pdf"
-    content_type = (file.content_type or "").lower()
-    if not file_name.lower().endswith(".pdf") and content_type not in {
-        "application/pdf",
-        "application/octet-stream",
-        "",
-    }:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only PDF files (.pdf) are supported for resume analysis.",
-        )
-
-    file_bytes = await file.read(MAX_PDF_BYTES + 1)
-    if not file_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded PDF file is empty.",
-        )
-    if len(file_bytes) > MAX_PDF_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="PDF file exceeds the 5 MB size limit.",
-        )
+    file_name, file_bytes = await _validate_pdf_upload(file)
 
     result = analyze_uploaded_pdf(
         current_user=current_user,
@@ -143,29 +152,7 @@ async def start_resume_analysis_job(
     current_user: AuthenticatedUser = Depends(require_student),
 ) -> ResumeAnalysisJobResponse:
     """Extract PDF immediately and run Gemini contextual critique as a background job."""
-    file_name = file.filename or "resume.pdf"
-    content_type = (file.content_type or "").lower()
-    if not file_name.lower().endswith(".pdf") and content_type not in {
-        "application/pdf",
-        "application/octet-stream",
-        "",
-    }:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only PDF files (.pdf) are supported for resume analysis.",
-        )
-
-    file_bytes = await file.read(MAX_PDF_BYTES + 1)
-    if not file_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded PDF file is empty.",
-        )
-    if len(file_bytes) > MAX_PDF_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="PDF file exceeds the 5 MB size limit.",
-        )
+    file_name, file_bytes = await _validate_pdf_upload(file)
 
     job = create_analysis_job(
         current_user=current_user,

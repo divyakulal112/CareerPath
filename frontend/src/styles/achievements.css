@@ -1,0 +1,498 @@
+.ach-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 1180px;
+}
+
+.ach-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ach-header h1 {
+  margin: 4px 0 6px;
+  font-size: 26px;
+  font-weight: 700;
+  color: #1f1b38;
+  letter-spacing: -0.02em;
+}
+
+.ach-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: #5d577a;
+  max-width: 640px;
+  line-height: 1.5;
+}
+
+.ach-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: 1px solid #dfd9f6;
+  background: #ffffff;
+  color: #4a3d84;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.ach-refresh-btn:hover:not(:disabled) {
+  background: #f6f3ff;
+  border-color: #c8bbf3;
+}
+
+.ach-refresh-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.ach-spin {
+  animation: achSpin 0.9s linear infinite;
+}
+
+@keyframes achSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ach-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13.5px;
+}
+
+.ach-alert.is-error {
+  background: #fff4f6;
+  border: 1px solid #f4c8d2;
+  color: #9e2943;
+}
+
+.ach-alert-content {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.ach-retry-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #e7b5c1;
+  background: #ffffff;
+  color: #8f223b;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Summary cards */
+.ach-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ach-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #e8e4f5;
+  box-shadow: 0 4px 16px rgba(45, 36, 92, 0.04);
+}
+
+.ach-summary-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ach-summary-icon.is-lavender {
+  background: #f1ecff;
+  color: #6447c6;
+}
+
+.ach-summary-icon.is-blue {
+  background: #ebf3ff;
+  color: #3a6bc9;
+}
+
+.ach-summary-card p {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #6b6489;
+}
+
+.ach-summary-card h2 {
+  margin: 2px 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #1f1b38;
+}
+
+.ach-summary-card small {
+  font-size: 12px;
+  color: #7c759a;
+}
+
+.ach-summary-progress {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ach-summary-progress-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ach-summary-progress-top strong {
+  font-size: 16px;
+  color: #533ab4;
+}
+
+/* Filter bar */
+.ach-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ach-filter-chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #e3def4;
+  background: #ffffff;
+  color: #544d75;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.ach-filter-chip:hover {
+  background: #f5f2ff;
+  border-color: #cabef4;
+}
+
+.ach-filter-chip.is-active {
+  background: #674bc9;
+  border-color: #674bc9;
+  color: #ffffff;
+}
+
+/* Sections & Grid */
+.ach-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ach-section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ach-section-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #262047;
+}
+
+.ach-count-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #efeaff;
+  color: #5b3fc0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ach-count-pill.is-neutral {
+  background: #eef1f8;
+  color: #56607a;
+}
+
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Achievement Cards */
+.ach-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid #e7e3f5;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgba(40, 32, 84, 0.04);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.ach-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(45, 36, 92, 0.08);
+}
+
+.ach-card.is-unlocked {
+  background: #fcfbff;
+  border-color: #d6cbf8;
+}
+
+.ach-card.is-locked {
+  background: #fafafe;
+  border-color: #e8e6f2;
+}
+
+.ach-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ach-icon-wrap {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ach-icon-wrap.is-unlocked {
+  background: #ede7ff;
+  color: #5e41c4;
+}
+
+.ach-icon-wrap.is-locked {
+  background: #eef0f7;
+  color: #6c738f;
+}
+
+.ach-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.ach-category-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #eff4ff;
+  color: #3b5fa8;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.ach-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.ach-status-pill.is-unlocked {
+  background: #e8f8f0;
+  color: #1f7a4c;
+}
+
+.ach-status-pill.is-locked {
+  background: #f0eff7;
+  color: #6b6685;
+}
+
+.ach-card-body h3 {
+  margin: 0 0 6px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #211c3c;
+}
+
+.ach-card-body p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #5f597b;
+}
+
+.ach-card-footer {
+  padding-top: 10px;
+  border-top: 1px solid #efecf8;
+}
+
+.ach-unlocked-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #533ab4;
+}
+
+.ach-progress-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ach-progress-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #676182;
+}
+
+.ach-progress-row strong {
+  color: #3c3463;
+}
+
+.ach-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: #ebe7f7;
+  overflow: hidden;
+}
+
+.ach-progress-track-lg {
+  height: 9px;
+}
+
+.ach-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7c62df 0%, #5c8df6 100%);
+  transition: width 0.25s ease;
+}
+
+/* Empty banner */
+.ach-empty-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: #f7f5ff;
+  border: 1px dashed #cfc4f5;
+}
+
+.ach-empty-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #ebe4ff;
+  color: #5d40c2;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.ach-empty-banner h3 {
+  margin: 0 0 4px;
+  font-size: 15.5px;
+  color: #231d42;
+}
+
+.ach-empty-banner p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #5f597c;
+}
+
+.ach-empty-cta {
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: #674bc9;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ach-empty-cta:hover {
+  background: #583db9;
+}
+
+/* Skeleton */
+.ach-skeleton-card {
+  height: 175px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, #f3f1fa 25%, #ece8f8 50%, #f3f1fa 75%);
+  background-size: 200% 100%;
+  animation: achShimmer 1.4s infinite;
+}
+
+@keyframes achShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 1024px) {
+  .ach-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .ach-summary-grid,
+  .ach-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .ach-header h1 {
+    font-size: 22px;
+  }
+
+  .ach-refresh-btn,
+  .ach-empty-cta {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .ach-card,
+  .ach-summary-card,
+  .ach-empty-banner {
+    padding: 15px;
+  }
+}

@@ -4,7 +4,7 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
-ResumeTemplate = Literal["classic", "modern", "compact"]
+ResumeTemplate = Literal["classic", "modern", "graduate", "compact"]
 ResumeSourceType = Literal["builder", "upload"]
 
 

@@ -139,10 +139,11 @@ export async function getMyProfile(accessToken, options = {}) {
 }
 
 export async function createProfile(profileData, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/profiles`, {
+  const response = await authenticatedFetch("/api/profiles", {
     method: "POST",
-    headers: authHeaders(accessToken, true),
-    body: JSON.stringify(profileData),
+    body: profileData,
+    json: true,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -156,10 +157,11 @@ export async function createProfile(profileData, accessToken) {
 }
 
 export async function updateMyProfile(profileData, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/profiles/me`, {
+  const response = await authenticatedFetch("/api/profiles/me", {
     method: "PATCH",
-    headers: authHeaders(accessToken, true),
-    body: JSON.stringify(profileData),
+    body: profileData,
+    json: true,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -191,8 +193,8 @@ export async function getMySkills(accessToken, options = {}) {
 
 // Get all skills for a student profile (owner-only)
 export async function getSkills(profileId, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/skills/${profileId}`, {
-    headers: authHeaders(accessToken),
+  const response = await authenticatedFetch(`/api/skills/${profileId}`, {
+    accessToken,
   });
 
   if (!response.ok) {
@@ -410,10 +412,11 @@ export async function getMyResumes(accessToken, options = {}) {
 }
 
 export async function createResume(resumeData, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/resumes`, {
+  const response = await authenticatedFetch("/api/resumes", {
     method: "POST",
-    headers: authHeaders(accessToken, true),
-    body: JSON.stringify(resumeData),
+    body: resumeData,
+    json: true,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -427,10 +430,11 @@ export async function createResume(resumeData, accessToken) {
 }
 
 export async function updateResume(resumeId, resumeData, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/resumes/${resumeId}`, {
+  const response = await authenticatedFetch(`/api/resumes/${resumeId}`, {
     method: "PATCH",
-    headers: authHeaders(accessToken, true),
-    body: JSON.stringify(resumeData),
+    body: resumeData,
+    json: true,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -444,9 +448,9 @@ export async function updateResume(resumeId, resumeData, accessToken) {
 }
 
 export async function deleteResume(resumeId, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/resumes/${resumeId}`, {
+  const response = await authenticatedFetch(`/api/resumes/${resumeId}`, {
     method: "DELETE",
-    headers: authHeaders(accessToken),
+    accessToken,
   });
 
   if (!response.ok) {
@@ -459,10 +463,11 @@ export async function deleteResume(resumeId, accessToken) {
 }
 
 export async function exportResumePdf(resumePayload, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/resumes/export-pdf`, {
+  const response = await authenticatedFetch("/api/resumes/export-pdf", {
     method: "POST",
-    headers: authHeaders(accessToken, true),
-    body: JSON.stringify(resumePayload),
+    body: resumePayload,
+    json: true,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -481,10 +486,10 @@ export async function analyzeResumePdf(file, targetRole, accessToken) {
     formData.append("target_role", targetRole.trim());
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/resumes/analyze`, {
+  const response = await authenticatedFetch("/api/resumes/analyze", {
     method: "POST",
-    headers: authHeaders(accessToken),
     body: formData,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -498,10 +503,11 @@ export async function analyzeResumePdf(file, targetRole, accessToken) {
 }
 
 export async function matchResumeToRole(skills, targetRole, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/resumes/match-role`, {
+  const response = await authenticatedFetch("/api/resumes/match-role", {
     method: "POST",
-    headers: authHeaders(accessToken, true),
-    body: JSON.stringify({ skills, target_role: targetRole }),
+    body: { skills, target_role: targetRole },
+    json: true,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -515,8 +521,8 @@ export async function matchResumeToRole(skills, targetRole, accessToken) {
 }
 
 export async function getMyResumeAnalyses(accessToken, options = {}) {
-  const response = await fetch(`${API_BASE_URL}/api/resumes/analyses/me`, {
-    headers: authHeaders(accessToken),
+  const response = await authenticatedFetch("/api/resumes/analyses/me", {
+    accessToken,
     signal: options.signal,
   });
 
@@ -531,10 +537,11 @@ export async function getMyResumeAnalyses(accessToken, options = {}) {
 }
 
 export async function saveResumeAnalysis(analysisPayload, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/resumes/analyses`, {
+  const response = await authenticatedFetch("/api/resumes/analyses", {
     method: "POST",
-    headers: authHeaders(accessToken, true),
-    body: JSON.stringify(analysisPayload),
+    body: analysisPayload,
+    json: true,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -548,11 +555,11 @@ export async function saveResumeAnalysis(analysisPayload, accessToken) {
 }
 
 export async function deleteResumeAnalysis(analysisId, accessToken) {
-  const response = await fetch(
-    `${API_BASE_URL}/api/resumes/analyses/${analysisId}`,
+  const response = await authenticatedFetch(
+    `/api/resumes/analyses/${analysisId}`,
     {
       method: "DELETE",
-      headers: authHeaders(accessToken),
+      accessToken,
     }
   );
 
@@ -573,10 +580,10 @@ export async function startResumeAnalysisJob(file, targetRole, accessToken) {
     formData.append("target_role", targetRole.trim());
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/resumes/analyze-async`, {
+  const response = await authenticatedFetch("/api/resumes/analyze-async", {
     method: "POST",
-    headers: authHeaders(accessToken),
     body: formData,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -590,10 +597,10 @@ export async function startResumeAnalysisJob(file, targetRole, accessToken) {
 }
 
 export async function getResumeAnalysisJob(jobId, accessToken, options = {}) {
-  const response = await fetch(
-    `${API_BASE_URL}/api/resumes/analyze/jobs/${jobId}`,
+  const response = await authenticatedFetch(
+    `/api/resumes/analyze/jobs/${jobId}`,
     {
-      headers: authHeaders(accessToken),
+      accessToken,
       signal: options.signal,
     }
   );
@@ -955,4 +962,140 @@ export async function deleteInterviewSession(sessionId, options = {}) {
   }
 
   return response.json();
+}
+
+export const NOTIFICATIONS_UPDATED_EVENT = "careermind:notifications-updated";
+
+export function notifyNotificationBellRefresh() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(NOTIFICATIONS_UPDATED_EVENT));
+  }
+}
+
+export function isSafeInternalActionUrl(url) {
+  if (typeof url !== "string") return false;
+  const trimmed = url.trim();
+  return (
+    trimmed.startsWith("/") &&
+    !trimmed.includes("//") &&
+    trimmed.length <= 255 &&
+    !/[\r\n\t]/.test(trimmed)
+  );
+}
+
+export async function getMyAchievements(options = {}) {
+  const response = await authenticatedFetch("/api/achievements/me", {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load achievements.")
+    );
+  }
+
+  const result = await response.json();
+  if (result?.data?.summary?.newly_unlocked_count > 0) {
+    notifyNotificationBellRefresh();
+  }
+  return result.data;
+}
+
+export async function getMyNotifications(options = {}) {
+  const params = new URLSearchParams();
+  if (options.unreadOnly) {
+    params.set("unread_only", "true");
+  }
+  if (options.notificationType) {
+    params.set("notification_type", options.notificationType);
+  }
+  if (typeof options.limit === "number") {
+    params.set("limit", String(options.limit));
+  }
+  const qs = params.toString();
+  const path = qs ? `/api/notifications/me?${qs}` : "/api/notifications/me";
+
+  const response = await authenticatedFetch(path, {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load notifications.")
+    );
+  }
+
+  const result = await response.json();
+  return (
+    result.data || {
+      notifications: [],
+      unread_count: 0,
+      total_count: 0,
+    }
+  );
+}
+
+export async function markNotificationRead(notificationId, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/notifications/${notificationId}/read`,
+    {
+      method: "PATCH",
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to mark notification as read.")
+    );
+  }
+
+  const result = await response.json();
+  notifyNotificationBellRefresh();
+  return result.data;
+}
+
+export async function markAllNotificationsRead(options = {}) {
+  const response = await authenticatedFetch("/api/notifications/read-all", {
+    method: "PATCH",
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(
+        response,
+        "Failed to mark all notifications as read."
+      )
+    );
+  }
+
+  const result = await response.json();
+  notifyNotificationBellRefresh();
+  return result;
+}
+
+export async function deleteNotification(notificationId, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/notifications/${notificationId}`,
+    {
+      method: "DELETE",
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to delete notification.")
+    );
+  }
+
+  const result = await response.json();
+  notifyNotificationBellRefresh();
+  return result;
 }

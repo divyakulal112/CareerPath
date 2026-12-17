@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
+import "./styles/editorialSystem.css";
 
 import Layout from "./components/layout/Layout";
 import {
@@ -14,9 +15,10 @@ import Skills from "./pages/Skills";
 import CareerGoals from "./pages/CareerGoals";
 import CareerExplorer from "./pages/CareerExplorer";
 import ApplicationTracker from "./pages/ApplicationTracker";
+import Achievements from "./pages/Achievements";
+import Notifications from "./pages/Notifications";
 import MockInterviews from "./pages/MockInterviews";
 import Resume from "./pages/Resume";
-import Settings from "./pages/Settings";
 import ComingSoon from "./pages/ComingSoon";
 import AdminDashboard from "./pages/AdminDashboard";
 import Login from "./pages/Login";
@@ -47,7 +49,8 @@ function App() {
             <Route path="/resume" element={<Resume />} />
             <Route path="/mock-interviews" element={<MockInterviews />} />
             <Route path="/applications" element={<ApplicationTracker />} />
-            <Route path="/settings" element={<Settings />} />
+            <Route path="/achievements" element={<Achievements />} />
+            <Route path="/notifications" element={<Notifications />} />
             {COMING_SOON_PAGES.map((page) => (
               <Route
                 key={page.path}

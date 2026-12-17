@@ -519,4 +519,8 @@
   .role-options {
     grid-template-columns: 1fr;
   }
+
+  .auth-shell {
+    overflow-x: clip;
+  }
 }

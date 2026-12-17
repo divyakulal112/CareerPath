@@ -644,4 +644,35 @@
   .at-stats-grid {
     grid-template-columns: 1fr;
   }
+
+  .at-hero,
+  .at-controls-card,
+  .at-card {
+    padding: 16px;
+  }
+
+  .at-card-top,
+  .at-card-actions,
+  .at-controls-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .at-card-actions button,
+  .at-card-actions a,
+  .at-hero button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .at-modal-backdrop {
+    padding: 12px;
+  }
+
+  .at-modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+    padding: 18px;
+  }
 }

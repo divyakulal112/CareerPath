@@ -476,96 +476,275 @@ def match_resume_to_role(skills: List[str], target_role: str) -> CareerMatchResu
     )
 
 
+_LANGUAGE_SKILLS = {
+    "python", "javascript", "typescript", "java", "c", "c++", "c#", "go", "golang",
+    "rust", "kotlin", "swift", "php", "ruby", "sql", "r", "scala", "html", "css",
+    "html5", "css3", "bash", "shell", "dart",
+}
+_FRAMEWORK_SKILLS = {
+    "react", "next.js", "nextjs", "vue", "angular", "svelte", "node.js", "nodejs",
+    "express", "fastapi", "django", "flask", "spring", "spring boot", "tailwindcss",
+    "tailwind", "bootstrap", "redux", "graphql", "rest", "rest api", "rest apis",
+    "pandas", "numpy", "scikit-learn", "tensorflow", "pytorch", "flutter",
+}
+_DATA_CLOUD_SKILLS = {
+    "postgresql", "postgres", "mysql", "mongodb", "sqlite", "redis", "supabase",
+    "firebase", "aws", "azure", "gcp", "google cloud", "docker", "kubernetes",
+    "ci/cd", "github actions", "linux", "nginx", "git", "github", "postman",
+    "jira", "figma", "power bi", "tableau", "excel", "vite", "webpack",
+}
+
+
+def _group_skills_for_resume(skills: List[str]) -> List[Tuple[str, List[str]]]:
+    """Group skills into clean ATS-readable text categories when 6+ skills are present."""
+    cleaned = [s.strip() for s in (skills or []) if isinstance(s, str) and s.strip()]
+    if not cleaned:
+        return []
+    if len(cleaned) < 6:
+        return [("", cleaned)]
+
+    languages: List[str] = []
+    frameworks: List[str] = []
+    tools_cloud: List[str] = []
+    other: List[str] = []
+
+    for skill in cleaned:
+        low = skill.lower()
+        if low in _LANGUAGE_SKILLS:
+            languages.append(skill)
+        elif low in _FRAMEWORK_SKILLS:
+            frameworks.append(skill)
+        elif low in _DATA_CLOUD_SKILLS:
+            tools_cloud.append(skill)
+        else:
+            other.append(skill)
+
+    groups: List[Tuple[str, List[str]]] = []
+    if languages:
+        groups.append(("Languages", languages))
+    if frameworks:
+        groups.append(("Frameworks & Libraries", frameworks))
+    if tools_cloud:
+        groups.append(("Databases, Cloud & Tools", tools_cloud))
+    if other:
+        groups.append(("Core & Additional Skills", other))
+
+    if len(groups) <= 1:
+        return [("", cleaned)]
+    return groups
+
+
+def _format_description_blocks(description: str) -> str:
+    """Render single-line text as a paragraph and multi-line/bulleted text as ATS-friendly bullets."""
+    raw = (description or "").strip()
+    if not raw:
+        return ""
+    lines = [
+        re.sub(r"^[\-\*\u2022\u2023\u25E6]+\s*", "", line.strip())
+        for line in raw.splitlines()
+        if line.strip()
+    ]
+    if len(lines) <= 1:
+        return f"<p class='body-text'>{escape(lines[0] if lines else raw)}</p>"
+    bullets = "".join(f"<li>{escape(line)}</li>" for line in lines)
+    return f"<ul class='bullets'>{bullets}</ul>"
+
+
 def render_resume_pdf(title: str, template: str, content: ResumeContent) -> bytes:
-    """Generate a clean, selectable-text ATS-friendly PDF from ResumeContent using PyMuPDF."""
-    accent = (
-        "#5b46b0" if template == "modern" else "#234a85" if template == "compact" else "#1f2437"
+    """Generate a publication-grade, ATS-readable A4 PDF matching the live preview templates."""
+    tpl = "graduate" if template in {"graduate", "compact"} else (
+        "modern" if template == "modern" else "classic"
     )
-    font_size = "9.5pt" if template == "compact" else "10.5pt"
     personal = content.personal
 
-    contact_parts = [
-        part
-        for part in [
-            personal.email,
-            personal.phone,
-            personal.location,
-            personal.linkedin,
-            personal.github,
-            personal.portfolio,
-        ]
-        if part
+    primary_contact = [
+        part for part in [personal.email, personal.phone, personal.location] if part
+    ]
+    profile_links = [
+        part for part in [personal.linkedin, personal.github, personal.portfolio] if part
     ]
 
-    sections_html: List[str] = []
-
-    if content.summary.strip():
-        sections_html.append(
-            f"<h2>Professional Summary</h2><p>{escape(content.summary.strip())}</p>"
+    # Build individual semantic sections (only rendered if student entered real data)
+    def _render_summary() -> str:
+        if not content.summary.strip():
+            return ""
+        return (
+            "<div class='section'>"
+            "<h2>Professional Summary</h2>"
+            f"<p class='body-text'>{escape(content.summary.strip())}</p>"
+            "</div>"
         )
 
-    if content.skills:
-        skills_text = ", ".join(escape(skill) for skill in content.skills)
-        sections_html.append(f"<h2>Technical Skills</h2><p>{skills_text}</p>")
+    def _render_skills() -> str:
+        groups = _group_skills_for_resume(content.skills)
+        if not groups:
+            return ""
+        rows: List[str] = []
+        for label, items in groups:
+            joined = ", ".join(escape(s) for s in items)
+            if label:
+                rows.append(
+                    f"<p class='skill-line'><strong>{escape(label)}:</strong> {joined}</p>"
+                )
+            else:
+                rows.append(f"<p class='skill-line'>{joined}</p>")
+        heading = "Skills" if tpl == "graduate" else "Technical Skills"
+        return f"<div class='section'><h2>{heading}</h2>{''.join(rows)}</div>"
 
-    if content.experience:
-        items = []
-        for exp in content.experience:
-            if not (exp.role or exp.organization or exp.description):
+    def _render_education() -> str:
+        entries: List[str] = []
+        for edu in content.education:
+            if not (edu.institution or edu.degree or edu.field_of_study):
                 continue
-            header = " — ".join(
-                escape(p) for p in [exp.role, exp.organization] if p
+            degree_line = " in ".join(
+                escape(p) for p in [edu.degree, edu.field_of_study] if p
             )
-            dur = f" <span class='muted'>({escape(exp.duration)})</span>" if exp.duration else ""
-            desc = f"<p>{escape(exp.description)}</p>" if exp.description else ""
-            items.append(f"<div class='entry'><h3>{header}{dur}</h3>{desc}</div>")
-        if items:
-            sections_html.append(f"<h2>Experience</h2>{''.join(items)}")
+            primary = degree_line or escape(edu.institution)
+            right_meta = escape(edu.graduation_year) if edu.graduation_year else ""
+            sub_parts = []
+            if degree_line and edu.institution:
+                sub_parts.append(escape(edu.institution))
+            if edu.gpa:
+                sub_parts.append(f"GPA: {escape(edu.gpa)}")
+            sub_html = (
+                f"<p class='entry-sub'>{'  |  '.join(sub_parts)}</p>"
+                if sub_parts
+                else ""
+            )
+            entries.append(
+                "<div class='entry'>"
+                "<table class='row-head'><tr>"
+                f"<td class='row-left'><strong>{primary}</strong></td>"
+                f"<td class='row-right'>{right_meta}</td>"
+                "</tr></table>"
+                f"{sub_html}"
+                "</div>"
+            )
+        if not entries:
+            return ""
+        return f"<div class='section'><h2>Education</h2>{''.join(entries)}</div>"
 
-    if content.projects:
-        items = []
+    def _render_projects() -> str:
+        entries: List[str] = []
         for proj in content.projects:
             if not (proj.name or proj.description):
                 continue
-            stack = f" <span class='muted'>| {escape(proj.tech_stack)}</span>" if proj.tech_stack else ""
-            link = f" <span class='muted'>({escape(proj.link)})</span>" if proj.link else ""
-            desc = f"<p>{escape(proj.description)}</p>" if proj.description else ""
-            items.append(
-                f"<div class='entry'><h3>{escape(proj.name)}{stack}{link}</h3>{desc}</div>"
+            proj_title = escape(proj.name or "Project")
+            right_meta = escape(proj.tech_stack) if proj.tech_stack else ""
+            link_html = (
+                f"<p class='entry-link'>{escape(proj.link)}</p>"
+                if proj.link
+                else ""
             )
-        if items:
-            sections_html.append(f"<h2>Projects</h2>{''.join(items)}")
+            desc_html = _format_description_blocks(proj.description)
+            entries.append(
+                "<div class='entry'>"
+                "<table class='row-head'><tr>"
+                f"<td class='row-left'><strong>{proj_title}</strong></td>"
+                f"<td class='row-right'>{right_meta}</td>"
+                "</tr></table>"
+                f"{link_html}{desc_html}"
+                "</div>"
+            )
+        if not entries:
+            return ""
+        return f"<div class='section'><h2>Projects</h2>{''.join(entries)}</div>"
 
-    if content.education:
-        items = []
-        for edu in content.education:
-            if not (edu.institution or edu.degree):
+    def _render_experience() -> str:
+        entries: List[str] = []
+        for exp in content.experience:
+            if not (exp.role or exp.organization or exp.description):
                 continue
-            deg = " — ".join(
-                escape(p) for p in [edu.degree, edu.field_of_study] if p
+            role_part = escape(exp.role) if exp.role else escape(exp.organization)
+            org_part = (
+                f" <span class='org-sep'>|</span> <span class='org-name'>{escape(exp.organization)}</span>"
+                if exp.role and exp.organization
+                else ""
             )
-            meta = " | ".join(
-                escape(p)
-                for p in [edu.institution, edu.graduation_year, f"GPA: {edu.gpa}" if edu.gpa else ""]
-                if p
+            right_meta = escape(exp.duration) if exp.duration else ""
+            desc_html = _format_description_blocks(exp.description)
+            entries.append(
+                "<div class='entry'>"
+                "<table class='row-head'><tr>"
+                f"<td class='row-left'><strong>{role_part}</strong>{org_part}</td>"
+                f"<td class='row-right'>{right_meta}</td>"
+                "</tr></table>"
+                f"{desc_html}"
+                "</div>"
             )
-            items.append(
-                f"<div class='entry'><h3>{deg or escape(edu.institution)}</h3><p class='muted'>{meta}</p></div>"
-            )
-        if items:
-            sections_html.append(f"<h2>Education</h2>{''.join(items)}")
+        if not entries:
+            return ""
+        heading = "Internships & Experience" if tpl == "graduate" else "Experience"
+        return f"<div class='section'><h2>{heading}</h2>{''.join(entries)}</div>"
 
-    if content.certifications:
-        items = []
+    def _render_certifications() -> str:
+        items: List[str] = []
         for cert in content.certifications:
             if not cert.name:
                 continue
-            meta = " — ".join(
-                escape(p) for p in [cert.name, cert.issuer, cert.year] if p
+            left_parts = [escape(cert.name)]
+            if cert.issuer:
+                left_parts.append(f"<span class='muted'>— {escape(cert.issuer)}</span>")
+            right_meta = escape(cert.year) if cert.year else ""
+            items.append(
+                "<table class='row-head cert-row'><tr>"
+                f"<td class='row-left'>{' '.join(left_parts)}</td>"
+                f"<td class='row-right'>{right_meta}</td>"
+                "</tr></table>"
             )
-            items.append(f"<li>{meta}</li>")
-        if items:
-            sections_html.append(f"<h2>Certifications</h2><ul>{''.join(items)}</ul>")
+        if not items:
+            return ""
+        heading = "Certifications & Achievements" if tpl == "graduate" else "Certifications"
+        return f"<div class='section'><h2>{heading}</h2>{''.join(items)}</div>"
+
+    # Section order tailored to each template
+    if tpl == "graduate":
+        ordered_sections = [
+            _render_summary(),
+            _render_education(),
+            _render_skills(),
+            _render_projects(),
+            _render_experience(),
+            _render_certifications(),
+        ]
+    elif tpl == "modern":
+        ordered_sections = [
+            _render_summary(),
+            _render_experience(),
+            _render_projects(),
+            _render_skills(),
+            _render_education(),
+            _render_certifications(),
+        ]
+    else:  # classic
+        ordered_sections = [
+            _render_summary(),
+            _render_education(),
+            _render_experience(),
+            _render_projects(),
+            _render_skills(),
+            _render_certifications(),
+        ]
+
+    # Template-specific typography & restrained editorial accents
+    if tpl == "modern":
+        accent = "#6E61A6"
+        header_align = "left"
+        header_border = "border-top: 3pt solid #8175B8; padding-top: 10pt; border-bottom: 0.75pt solid #DEDAE8; padding-bottom: 10pt;"
+        h2_border = "border-bottom: 0.75pt solid #DDD8EA;"
+        font_family = "sans-serif"
+    elif tpl == "graduate":
+        accent = "#334E73"
+        header_align = "left"
+        header_border = "border-left: 3pt solid #5B769C; padding-left: 11pt; padding-bottom: 4pt;"
+        h2_border = "border-bottom: 1pt solid #C8D4E6;"
+        font_family = "sans-serif"
+    else:  # classic
+        accent = "#1E2433"
+        header_align = "center"
+        header_border = "border-bottom: 1.25pt solid #292936; padding-bottom: 10pt;"
+        h2_border = "border-bottom: 0.85pt solid #292936;"
+        font_family = "sans-serif"
 
     display_name = escape(personal.full_name or title or "Student Resume")
     headline_html = (
@@ -573,90 +752,171 @@ def render_resume_pdf(title: str, template: str, content: ResumeContent) -> byte
         if personal.headline
         else ""
     )
-    contact_html = (
-        f"<p class='contact'>{'  •  '.join(escape(p) for p in contact_parts)}</p>"
-        if contact_parts
-        else ""
-    )
+    all_contacts = primary_contact + profile_links
+    if tpl == "classic":
+        contact_html = (
+            f"<p class='contact'>{'  |  '.join(escape(p) for p in all_contacts)}</p>"
+            if all_contacts
+            else ""
+        )
+    else:
+        c_lines: List[str] = []
+        if primary_contact:
+            c_lines.append(
+                f"<p class='contact'>{'  ·  '.join(escape(p) for p in primary_contact)}</p>"
+            )
+        if profile_links:
+            c_lines.append(
+                f"<p class='contact contact-links'>{'  ·  '.join(escape(p) for p in profile_links)}</p>"
+            )
+        contact_html = "".join(c_lines)
 
     html = f"""
     <html>
       <head>
         <style>
           body {{
-            font-family: sans-serif;
-            font-size: {font_size};
-            color: #1e2235;
-            line-height: 1.45;
+            font-family: {font_family};
+            font-size: 9.75pt;
+            color: #292936;
+            line-height: 1.42;
+            font-variant-ligatures: none;
+          }}
+          .header {{
+            text-align: {header_align};
+            margin-bottom: 12pt;
+            {header_border}
           }}
           h1 {{
-            font-size: 20pt;
-            margin: 0 0 4px 0;
+            font-size: 19pt;
+            font-weight: bold;
+            letter-spacing: -0.3pt;
+            margin: 0 0 3pt 0;
             color: {accent};
           }}
           .headline {{
-            font-size: 11pt;
-            font-weight: bold;
-            color: #3f4460;
-            margin: 0 0 4px 0;
+            font-size: 10.5pt;
+            font-weight: 600;
+            color: #4B4B5E;
+            margin: 0 0 5pt 0;
           }}
           .contact {{
-            font-size: 9pt;
-            color: #555a75;
-            margin: 0 0 14px 0;
+            font-size: 8.75pt;
+            color: #5C5C6E;
+            margin: 0 0 2pt 0;
+          }}
+          .contact-links {{
+            color: #476082;
+          }}
+          .section {{
+            margin-top: 10pt;
           }}
           h2 {{
-            font-size: 11.5pt;
+            font-size: 10pt;
+            font-weight: bold;
             color: {accent};
             text-transform: uppercase;
-            letter-spacing: 0.6px;
-            border-bottom: 1px solid #d7d9e6;
-            padding-bottom: 3px;
-            margin: 14px 0 6px 0;
-          }}
-          h3 {{
-            font-size: 10.5pt;
-            margin: 0 0 2px 0;
-            color: #1e2235;
-          }}
-          p {{
-            margin: 0 0 6px 0;
+            letter-spacing: 0.9pt;
+            {h2_border}
+            padding-bottom: 3pt;
+            margin: 0 0 7pt 0;
+            page-break-after: avoid;
+            break-after: avoid;
           }}
           .entry {{
-            margin-bottom: 8px;
+            margin-bottom: 8pt;
+            page-break-inside: avoid;
+            break-inside: avoid;
           }}
-          .muted {{
-            color: #5b607a;
+          .row-head {{
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0 0 2pt 0;
+          }}
+          .row-head td {{
+            padding: 0;
+            vertical-align: baseline;
+          }}
+          .row-left {{
+            font-size: 10pt;
+            color: #292936;
+          }}
+          .row-right {{
+            text-align: right;
+            font-size: 8.75pt;
+            color: #626275;
+            white-space: nowrap;
+            padding-left: 10pt;
+          }}
+          .org-sep {{
+            color: #9A9AAC;
+          }}
+          .org-name {{
+            color: #4A4A5E;
             font-weight: normal;
           }}
-          ul {{
-            margin: 4px 0 6px 18px;
+          .entry-sub {{
+            font-size: 9pt;
+            color: #5C5C6E;
+            margin: 0 0 2pt 0;
+          }}
+          .entry-link {{
+            font-size: 8.5pt;
+            color: #476082;
+            margin: 0 0 3pt 0;
+          }}
+          .body-text {{
+            margin: 2pt 0 3pt 0;
+            color: #2E2E3D;
+          }}
+          .skill-line {{
+            margin: 0 0 3.5pt 0;
+            color: #2E2E3D;
+          }}
+          .bullets {{
+            margin: 2pt 0 3pt 14pt;
             padding: 0;
+          }}
+          .bullets li {{
+            margin: 0 0 2.5pt 0;
+            color: #2E2E3D;
+          }}
+          .cert-row {{
+            margin-bottom: 4pt;
+          }}
+          .muted {{
+            color: #5C5C6E;
           }}
         </style>
       </head>
       <body>
-        <h1>{display_name}</h1>
-        {headline_html}
-        {contact_html}
-        {''.join(sections_html)}
+        <div class='header'>
+          <h1>{display_name}</h1>
+          {headline_html}
+          {contact_html}
+        </div>
+        {''.join(s for s in ordered_sections if s)}
       </body>
     </html>
     """
 
     story = pymupdf.Story(html=html)
-    mediabox = pymupdf.paper_rect("letter")
-    where = mediabox + (42, 42, -42, -42)
+    mediabox = pymupdf.paper_rect("a4")  # True A4: 595 x 842 pt
+    where = mediabox + (44, 40, -44, -40)
 
     buffer = io.BytesIO()
     writer = pymupdf.DocumentWriter(buffer)
     try:
         more = True
-        while more:
+        pages_written = 0
+        while more and pages_written < 10:
+            more, filled = story.place(where)
+            if pages_written > 0 and pymupdf.Rect(filled).is_empty:
+                break
             dev = writer.begin_page(mediabox)
-            more, _ = story.place(where)
             story.draw(dev)
             writer.end_page()
+            pages_written += 1
     finally:
         writer.close()
 

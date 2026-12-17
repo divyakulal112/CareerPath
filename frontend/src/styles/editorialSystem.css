@@ -1,0 +1,456 @@
+/* ==========================================================================
+   CareerMind Soft Editorial Design System
+   Warm Ivory (#FAF9F7) · White (#FFFFFF) · Muted Lavender (#8175B8)
+   Dusty Blue (#A9B9D4) · Charcoal (#292936) · Inter Typography
+   ========================================================================== */
+
+/* 1. App Shell, Sidebar & Topbar */
+.app-layout {
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+.sidebar {
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border-subtle);
+  padding: 24px 16px 20px;
+}
+
+.logo {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.logo span {
+  color: var(--accent-lavender);
+}
+
+.menu-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.nav-item {
+  border-radius: var(--radius-control);
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 8px 12px;
+}
+
+.nav-item-icon {
+  color: var(--text-muted);
+}
+
+.nav-item:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.nav-item:hover .nav-item-icon {
+  color: var(--accent-lavender);
+}
+
+.nav-item.active {
+  background: var(--accent-lavender-soft);
+  color: var(--accent-lavender-ink);
+  font-weight: 600;
+}
+
+.nav-item.active::before {
+  background: var(--accent-lavender);
+  width: 2.5px;
+}
+
+.nav-item.active .nav-item-icon {
+  color: var(--accent-lavender);
+}
+
+.sidebar-bottom {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.sidebar-bottom p {
+  color: var(--accent-lavender-ink);
+  letter-spacing: 0.06em;
+}
+
+.sidebar-bottom small {
+  color: var(--text-muted);
+}
+
+.main-content {
+  background: var(--bg-canvas);
+  padding: 28px 44px 40px;
+}
+
+.topbar {
+  color: var(--text-muted);
+  margin-bottom: 28px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.topbar-breadcrumb strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.topbar-menu-btn,
+.topbar-bell-btn {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-xs);
+}
+
+.topbar-menu-btn:hover,
+.topbar-bell-btn:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+.topbar-bell-badge {
+  background: var(--accent-lavender);
+  border: 2px solid var(--bg-surface);
+}
+
+.topbar-notif-popover {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.topbar-notif-head,
+.topbar-notif-footer {
+  background: var(--bg-canvas);
+  border-color: var(--border-subtle);
+}
+
+.topbar-notif-sub {
+  background: var(--accent-lavender-soft);
+  color: var(--accent-lavender-ink);
+}
+
+.topbar-notif-markall,
+.topbar-notif-footer a {
+  color: var(--accent-lavender-ink);
+}
+
+.topbar-notif-item.is-unread {
+  background: var(--accent-lavender-soft);
+}
+
+.topbar-notif-item:hover {
+  background: var(--bg-subtle);
+}
+
+.topbar-notif-dot {
+  background: var(--accent-lavender);
+}
+
+.topbar-role-badge {
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-ink);
+  font-weight: 600;
+  font-size: 12px;
+  padding: 5px 11px;
+}
+
+.avatar {
+  background: var(--accent-lavender-soft);
+  color: var(--accent-lavender-ink);
+  border: 1px solid #dfd9ef;
+  font-weight: 600;
+}
+
+.logout-btn {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  font-weight: 500;
+  box-shadow: var(--shadow-xs);
+}
+
+.logout-btn:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+/* 2. Editorial Typography Hierarchy */
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-lavender);
+}
+
+.welcome-banner,
+.ce-hero,
+.at-hero,
+.rm-hero {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-card) !important;
+  box-shadow: var(--shadow-xs) !important;
+}
+
+.welcome-banner h1,
+.ce-hero h1,
+.at-hero h1,
+.rm-hero h1,
+.mi-header h1,
+.ach-header h1,
+.notif-title-row h1 {
+  color: var(--text-primary);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.welcome-banner p,
+.ce-hero p,
+.at-hero p,
+.rm-hero p,
+.mi-subtitle,
+.ach-subtitle,
+.notif-subtitle {
+  color: var(--text-secondary);
+}
+
+/* 3. Unified Editorial Surfaces & Cards (subtle borders, restrained elevation) */
+.profile-card,
+.completion-card,
+.skills-controls-card,
+.skill-card,
+.goal-card,
+.timeline-card,
+.roadmap-form-box,
+.summary-card,
+.stat-card,
+.ce-controls-card,
+.ce-card,
+.at-stat-card,
+.at-controls-card,
+.at-card,
+.rm-card,
+.rm-panel,
+.mi-card,
+.ach-summary-card,
+.ach-card,
+.notif-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-xs);
+}
+
+.skill-card:hover,
+.goal-card:hover,
+.ce-card:hover,
+.at-card:hover,
+.ach-card:hover,
+.notif-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.ach-card.is-unlocked {
+  background: var(--bg-surface);
+  border-color: #d6cfe9;
+}
+
+.ach-card.is-locked {
+  background: var(--bg-canvas);
+  border-color: var(--border-subtle);
+}
+
+.notif-card.is-unread {
+  background: var(--bg-surface);
+  border-color: #d6cfe9;
+  border-left: 3px solid var(--accent-lavender);
+}
+
+/* 4. Unified Primary & Secondary Buttons (no noisy gradients) */
+.btn-primary,
+.ce-btn-primary,
+.at-btn-primary,
+.rm-btn-primary,
+.mi-btn-primary,
+.notif-btn-primary,
+.ach-empty-cta,
+.auth-submit-btn {
+  background: var(--accent-lavender) !important;
+  border: 1px solid var(--accent-lavender) !important;
+  color: #ffffff !important;
+  border-radius: var(--radius-control) !important;
+  font-weight: 500;
+  box-shadow: var(--shadow-xs);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-primary:hover:not(:disabled),
+.ce-btn-primary:hover:not(:disabled),
+.at-btn-primary:hover:not(:disabled),
+.rm-btn-primary:hover:not(:disabled),
+.mi-btn-primary:hover:not(:disabled),
+.notif-btn-primary:hover:not(:disabled),
+.ach-empty-cta:hover,
+.auth-submit-btn:hover:not(:disabled) {
+  background: var(--accent-lavender-hover) !important;
+  border-color: var(--accent-lavender-hover) !important;
+}
+
+.btn-secondary,
+.ce-btn-secondary,
+.at-btn-secondary,
+.rm-btn-secondary,
+.mi-btn-secondary,
+.notif-btn-secondary,
+.ach-refresh-btn {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+  border-radius: var(--radius-control) !important;
+  font-weight: 500;
+  box-shadow: var(--shadow-xs);
+}
+
+.btn-secondary:hover:not(:disabled),
+.ce-btn-secondary:hover:not(:disabled),
+.at-btn-secondary:hover:not(:disabled),
+.rm-btn-secondary:hover:not(:disabled),
+.mi-btn-secondary:hover:not(:disabled),
+.notif-btn-secondary:hover:not(:disabled),
+.ach-refresh-btn:hover:not(:disabled) {
+  background: var(--bg-subtle) !important;
+  border-color: var(--border-strong) !important;
+}
+
+/* 5. Consistent Inputs, Selects & Textareas */
+.main-content input[type="text"],
+.main-content input[type="email"],
+.main-content input[type="number"],
+.main-content input[type="date"],
+.main-content input[type="url"],
+.main-content input[type="search"],
+.main-content select,
+.main-content textarea {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.main-content input:focus,
+.main-content select:focus,
+.main-content textarea:focus {
+  border-color: var(--accent-lavender);
+  box-shadow: 0 0 0 3px rgba(129, 117, 184, 0.16);
+  outline: none;
+}
+
+/* 6. Consistent Filter Chips, Tabs, Pills & Progress Bars */
+.ach-filter-chip,
+.mi-option-btn,
+.mi-role-chip,
+.ce-tab {
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+}
+
+.ach-filter-chip.is-active,
+.mi-option-btn.is-selected,
+.mi-role-chip.is-selected,
+.ce-tab.is-active {
+  background: var(--accent-lavender);
+  border-color: var(--accent-lavender);
+  color: #ffffff;
+}
+
+.mi-persona-card.is-selected {
+  border-color: var(--accent-lavender);
+  background: var(--accent-lavender-soft);
+}
+
+.notif-tabs {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+.notif-tab.is-active {
+  color: var(--accent-lavender-ink);
+}
+
+.progress-track,
+.ach-progress-track,
+.mi-progress-track {
+  background: var(--bg-muted);
+}
+
+.progress-fill,
+.ach-progress-fill,
+.mi-progress-fill {
+  background: var(--accent-lavender);
+}
+
+.ach-category-pill,
+.mi-pill.is-blue {
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-ink);
+}
+
+.mi-pill.is-lavender,
+.mi-pill.is-persona,
+.ach-count-pill,
+.notif-unread-badge.has-unread {
+  background: var(--accent-lavender-soft);
+  color: var(--accent-lavender-ink);
+}
+
+/* 7. Modals & Empty States */
+.ce-modal,
+.at-modal {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-md);
+}
+
+.ach-empty-banner,
+.notif-empty-card {
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-card);
+}
+
+/* 8. Auth Pages Editorial Alignment */
+.auth-shell {
+  background: var(--bg-canvas);
+}
+
+.auth-split-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-brand-panel {
+  background: var(--bg-subtle);
+  border-right: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}

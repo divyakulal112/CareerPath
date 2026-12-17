@@ -1,20 +1,103 @@
 export const RESUME_TEMPLATES = [
   {
     id: "classic",
-    label: "Classic ATS",
-    description: "Clean single-column layout preferred by applicant tracking systems.",
+    label: "Classic Professional",
+    shortLabel: "Classic",
+    description:
+      "Traditional, clean single-column layout trusted by recruiters and ATS.",
   },
   {
     id: "modern",
-    label: "Modern Lavender",
-    description: "Subtle lavender accents with clear typography and section dividers.",
+    label: "Modern Minimal",
+    shortLabel: "Modern",
+    description:
+      "Elegant typography with subtle muted lavender accents and crisp dividers.",
   },
   {
-    id: "compact",
-    label: "Compact Technical",
-    description: "High-density formatting ideal for fitting projects and skills on one page.",
+    id: "graduate",
+    label: "Contemporary Graduate",
+    shortLabel: "Graduate",
+    description:
+      "Built for students and fresh graduates—highlights education, skills, and projects first.",
   },
 ];
+
+export function normalizeTemplateId(template) {
+  if (template === "compact" || template === "graduate") return "graduate";
+  if (template === "modern") return "modern";
+  return "classic";
+}
+
+const LANGUAGE_SKILLS = new Set([
+  "python", "javascript", "typescript", "java", "c", "c++", "c#", "go", "golang",
+  "rust", "kotlin", "swift", "php", "ruby", "sql", "r", "scala", "html", "css",
+  "html5", "css3", "bash", "shell", "dart",
+]);
+
+const FRAMEWORK_SKILLS = new Set([
+  "react", "next.js", "nextjs", "vue", "angular", "svelte", "node.js", "nodejs",
+  "express", "fastapi", "django", "flask", "spring", "spring boot", "tailwindcss",
+  "tailwind", "bootstrap", "redux", "graphql", "rest", "rest api", "rest apis",
+  "pandas", "numpy", "scikit-learn", "tensorflow", "pytorch", "flutter",
+]);
+
+const DATA_CLOUD_SKILLS = new Set([
+  "postgresql", "postgres", "mysql", "mongodb", "sqlite", "redis", "supabase",
+  "firebase", "aws", "azure", "gcp", "google cloud", "docker", "kubernetes",
+  "ci/cd", "github actions", "linux", "nginx", "git", "github", "postman",
+  "jira", "figma", "power bi", "tableau", "excel", "vite", "webpack",
+]);
+
+export function groupSkillsForResume(skills = []) {
+  const cleaned = (skills || [])
+    .map((s) => (typeof s === "string" ? s.trim() : ""))
+    .filter(Boolean);
+  if (cleaned.length === 0) return [];
+  if (cleaned.length < 6) {
+    return [{ label: "", items: cleaned }];
+  }
+
+  const languages = [];
+  const frameworks = [];
+  const toolsCloud = [];
+  const other = [];
+
+  for (const skill of cleaned) {
+    const low = skill.toLowerCase();
+    if (LANGUAGE_SKILLS.has(low)) {
+      languages.push(skill);
+    } else if (FRAMEWORK_SKILLS.has(low)) {
+      frameworks.push(skill);
+    } else if (DATA_CLOUD_SKILLS.has(low)) {
+      toolsCloud.push(skill);
+    } else {
+      other.push(skill);
+    }
+  }
+
+  const groups = [];
+  if (languages.length) groups.push({ label: "Languages", items: languages });
+  if (frameworks.length)
+    groups.push({ label: "Frameworks & Libraries", items: frameworks });
+  if (toolsCloud.length)
+    groups.push({ label: "Databases, Cloud & Tools", items: toolsCloud });
+  if (other.length)
+    groups.push({ label: "Core & Additional Skills", items: other });
+
+  if (groups.length <= 1) {
+    return [{ label: "", items: cleaned }];
+  }
+  return groups;
+}
+
+export function parseDescriptionBullets(description = "") {
+  const raw = (description || "").trim();
+  if (!raw) return [];
+  return raw
+    .split(/\r?\n/)
+    .map((line) => line.trim().replace(/^[-*\u2022\u2023\u25E6]+\s*/, ""))
+    .filter(Boolean);
+}
 
 export const TARGET_ROLES = [
   "Frontend Developer",

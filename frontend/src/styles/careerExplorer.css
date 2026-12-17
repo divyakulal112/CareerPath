@@ -1030,3 +1030,39 @@
     transform: rotate(360deg);
   }
 }
+
+@media (max-width: 600px) {
+  .ce-hero,
+  .ce-controls-card,
+  .ce-card {
+    padding: 16px;
+  }
+
+  .ce-tabs {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .ce-card-actions,
+  .ce-pagination {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ce-card-actions button,
+  .ce-card-actions a {
+    flex: 1 1 130px;
+    justify-content: center;
+  }
+
+  .ce-modal-backdrop {
+    padding: 12px;
+  }
+
+  .ce-modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+    padding: 18px;
+  }
+}

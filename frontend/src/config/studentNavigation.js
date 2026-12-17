@@ -53,48 +53,15 @@ export const STUDENT_NAV_SECTIONS = [
         label: "Achievements",
         path: "/achievements",
         icon: "achievements",
-        comingSoon: true,
       },
       {
         label: "Notifications",
         path: "/notifications",
         icon: "notifications",
-        comingSoon: true,
       },
     ],
-  },
-  {
-    title: "Preferences",
-    items: [{ label: "Settings", path: "/settings", icon: "settings" }],
   },
 ];
 
 /** Placeholder content for modules that are planned but not implemented. */
-export const COMING_SOON_PAGES = [
-  {
-    path: "/achievements",
-    title: "Achievements",
-    eyebrow: "MY ACTIVITY",
-    icon: "achievements",
-    description:
-      "Celebrate milestones such as completed courses, certifications, and roadmap goals.",
-    capabilities: [
-      "Milestone badges for completed roadmap tasks",
-      "Certifications and course records",
-      "Achievement highlights on your dashboard",
-    ],
-  },
-  {
-    path: "/notifications",
-    title: "Notifications",
-    eyebrow: "MY ACTIVITY",
-    icon: "notifications",
-    description:
-      "Receive updates about deadlines, interviews, and learning reminders.",
-    capabilities: [
-      "Goal deadline and learning reminders",
-      "Interview and application updates",
-      "Notification preferences",
-    ],
-  },
-];
+export const COMING_SOON_PAGES = [];

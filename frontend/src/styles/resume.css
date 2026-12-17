@@ -1675,3 +1675,231 @@
   border-color: #d6cbf8;
   color: #3f3668;
 }
+
+@media (max-width: 640px) {
+  .rm-hero,
+  .rm-card,
+  .rm-panel,
+  .rm-upload-dropzone {
+    padding: 16px;
+  }
+
+  .rm-role-input,
+  .rm-search-input,
+  .rm-inline-control {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .rm-tabs,
+  .rm-action-row,
+  .rm-header-actions {
+    flex-wrap: wrap;
+  }
+
+  .rm-action-row button,
+  .rm-header-actions button {
+    flex: 1 1 140px;
+    justify-content: center;
+  }
+
+  .rm-preview-paper {
+    padding: 18px 16px;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* =========================================================
+   Publication-Grade A4 Resume Templates (1-to-1 with PyMuPDF)
+   ========================================================= */
+.rm-paper {
+  background: #ffffff;
+  color: #292936;
+  font-family: var(--font-sans, "Inter", Arial, sans-serif);
+  font-size: 12.5px;
+  line-height: 1.48;
+  padding: 36px 38px;
+  border-radius: 4px;
+  border: 1px solid #e2dfd7;
+  box-shadow: 0 6px 24px rgba(41, 41, 54, 0.08);
+  min-height: 540px;
+}
+
+.rm-paper-header {
+  margin-bottom: 16px;
+}
+
+.rm-paper-header h1 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.rm-paper-headline {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4b4b5e;
+}
+
+.rm-paper-contact {
+  margin: 0 0 2px;
+  font-size: 11.5px;
+  color: #5c5c6e;
+  overflow-wrap: anywhere;
+}
+
+.rm-paper-contact-links {
+  color: #476082;
+}
+
+.rm-paper-section {
+  margin-top: 14px;
+}
+
+.rm-paper-section h2 {
+  margin: 0 0 8px;
+  padding-bottom: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+
+.rm-paper-entry {
+  margin-bottom: 10px;
+}
+
+.rm-paper-entry-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 2px;
+}
+
+.rm-paper-entry-top strong {
+  font-size: 12.75px;
+  font-weight: 600;
+  color: #292936;
+}
+
+.rm-paper-org {
+  font-weight: 400;
+  color: #5c5c6e;
+}
+
+.rm-paper-date {
+  font-size: 11.5px;
+  color: #626275;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.rm-paper-sub {
+  margin: 0 0 3px;
+  font-size: 11.75px;
+  color: #5c5c6e;
+}
+
+.rm-paper-link {
+  margin: 0 0 3px;
+  font-size: 11px;
+  color: #476082;
+  overflow-wrap: anywhere;
+}
+
+.rm-paper-body {
+  margin: 2px 0 4px;
+  font-size: 12.25px;
+  color: #2e2e3d;
+}
+
+.rm-paper-skill-line {
+  margin: 0 0 4px;
+  font-size: 12.25px;
+  color: #2e2e3d;
+}
+
+.rm-paper-bullets {
+  margin: 3px 0 4px;
+  padding-left: 16px;
+}
+
+.rm-paper-bullets li {
+  margin: 0 0 3px;
+  font-size: 12.25px;
+  color: #2e2e3d;
+}
+
+.rm-paper-cert-row {
+  margin-bottom: 5px;
+}
+
+/* Template 1: Classic Professional */
+.rm-paper-classic .rm-paper-header {
+  text-align: center;
+  border-bottom: 1.5px solid #292936;
+  padding-bottom: 12px;
+}
+
+.rm-paper-classic .rm-paper-header h1,
+.rm-paper-classic .rm-paper-section h2 {
+  color: #1e2433;
+}
+
+.rm-paper-classic .rm-paper-section h2 {
+  border-bottom: 1px solid #292936;
+}
+
+/* Template 2: Modern Minimal */
+.rm-paper-modern .rm-paper-header {
+  text-align: left;
+  border-top: 3px solid #8175b8;
+  padding-top: 12px;
+  border-bottom: 1px solid #dedae8;
+  padding-bottom: 12px;
+}
+
+.rm-paper-modern .rm-paper-header h1,
+.rm-paper-modern .rm-paper-section h2 {
+  color: #6e61a6;
+}
+
+.rm-paper-modern .rm-paper-section h2 {
+  border-bottom: 1px solid #ddd8ea;
+}
+
+/* Template 3: Contemporary Graduate */
+.rm-paper-graduate .rm-paper-header {
+  text-align: left;
+  border-left: 3px solid #5b769c;
+  padding-left: 12px;
+  padding-bottom: 4px;
+}
+
+.rm-paper-graduate .rm-paper-header h1,
+.rm-paper-graduate .rm-paper-section h2 {
+  color: #334e73;
+}
+
+.rm-paper-graduate .rm-paper-section h2 {
+  border-bottom: 1px solid #c8d4e6;
+}
+
+@media (max-width: 600px) {
+  .rm-paper {
+    padding: 20px 18px;
+  }
+
+  .rm-paper-entry-top {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .rm-paper-date {
+    white-space: normal;
+  }
+}
