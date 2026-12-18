@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Bell,
   Briefcase,
+  Building2,
   CalendarClock,
   Check,
   CheckCheck,
@@ -33,6 +34,79 @@ const TYPE_CONFIG = {
   resume: { label: "Resume", icon: FileText, tone: "is-emerald" },
   system: { label: "Update", icon: Bell, tone: "is-neutral" },
 };
+
+function isPlacementAnnouncement(item) {
+  return Boolean(
+    item?.dedupe_key &&
+      String(item.dedupe_key).startsWith("placement_drive_published:")
+  );
+}
+
+function isPlacementStatusUpdate(item) {
+  return Boolean(
+    item?.dedupe_key &&
+      String(item.dedupe_key).startsWith("placement_app_status:")
+  );
+}
+
+function isTrainingEventAnnouncement(item) {
+  return Boolean(
+    item?.dedupe_key &&
+      String(item.dedupe_key).startsWith("training_event_published:")
+  );
+}
+
+function isTrainingRegistrationUpdate(item) {
+  return Boolean(
+    item?.dedupe_key &&
+      String(item.dedupe_key).startsWith("training_reg_status:")
+  );
+}
+
+function getNotificationPresentation(item) {
+  if (isPlacementAnnouncement(item)) {
+    return {
+      label: "Placement Drive",
+      icon: Building2,
+      tone: "is-lavender",
+      actionLabel: "View Opportunity",
+      showEligiblePill: true,
+    };
+  }
+  if (isPlacementStatusUpdate(item)) {
+    return {
+      label: "Application Status",
+      icon: Briefcase,
+      tone: "is-blue",
+      actionLabel: "View Application",
+      showEligiblePill: false,
+    };
+  }
+  if (isTrainingEventAnnouncement(item)) {
+    return {
+      label: "Training & Event",
+      icon: CalendarClock,
+      tone: "is-lavender",
+      actionLabel: "View Event",
+      showEligiblePill: true,
+    };
+  }
+  if (isTrainingRegistrationUpdate(item)) {
+    return {
+      label: "Event Registration",
+      icon: CalendarClock,
+      tone: "is-blue",
+      actionLabel: "View Registration",
+      showEligiblePill: false,
+    };
+  }
+  const base = TYPE_CONFIG[item?.notification_type] || TYPE_CONFIG.system;
+  return {
+    ...base,
+    actionLabel: "Open related page",
+    showEligiblePill: false,
+  };
+}
 
 function formatTimestamp(isoString) {
   if (!isoString) return "";
@@ -79,6 +153,8 @@ function Notifications() {
         const data = await getMyNotifications({
           accessToken,
           unreadOnly: filterMode === "unread",
+          notificationType:
+            filterMode === "placements" ? "application" : undefined,
           signal: controller.signal,
         });
         if (!cancelled) {
@@ -214,8 +290,9 @@ function Notifications() {
             </span>
           </div>
           <p className="notif-subtitle">
-            Stay up to date on unlocked milestones, upcoming career goal
-            deadlines, and tracked application dates.
+            Discover new campus placement drives you&apos;re eligible for, track
+            application status updates, and stay on top of milestones and
+            deadlines.
           </p>
         </div>
 
@@ -287,111 +364,147 @@ function Notifications() {
           >
             Unread ({loading ? "…" : unreadCount})
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={filterMode === "placements"}
+            className={`notif-tab ${filterMode === "placements" ? "is-active" : ""}`}
+            onClick={() => setFilterMode("placements")}
+          >
+            Placement Drives
+          </button>
         </div>
       </div>
 
       {/* List / Skeleton / Empty */}
-      {loading ? (
-        <div className="notif-list" aria-label="Loading notifications">
-          {[1, 2, 3, 4].map((idx) => (
-            <div key={idx} className="notif-skeleton" />
-          ))}
-        </div>
-      ) : notifications.length === 0 ? (
-        <section className="notif-empty-card">
-          <div className="notif-empty-icon" aria-hidden="true">
-            <Bell size={22} />
-          </div>
-          <h3>
-            {filterMode === "unread"
-              ? "You're all caught up"
-              : "No notifications yet"}
-          </h3>
-          <p>
-            {filterMode === "unread"
-              ? "Every notification has been read. Switch to All to review past updates."
-              : "Milestone unlocks and upcoming goal or application deadlines will appear here automatically."}
-          </p>
-        </section>
-      ) : (
-        <section className="notif-list" aria-label="Notification items">
-          {notifications.map((item) => {
-            const cfg = TYPE_CONFIG[item.notification_type] || TYPE_CONFIG.system;
-            const TypeIcon = cfg.icon;
-            const hasAction = isSafeInternalActionUrl(item.action_url);
-            const isBusy = busyId === item.id;
+      {(() => {
+        const visibleNotifications =
+          filterMode === "placements"
+            ? notifications.filter(isPlacementAnnouncement)
+            : notifications;
 
-            return (
-              <article
-                key={item.id}
-                className={`notif-card ${item.is_read ? "is-read" : "is-unread"}`}
-              >
-                <button
-                  type="button"
-                  className={`notif-card-main ${hasAction ? "is-clickable" : ""}`}
-                  onClick={() => handleNotificationClick(item)}
-                  disabled={!hasAction && item.is_read}
+        if (loading) {
+          return (
+            <div className="notif-list" aria-label="Loading notifications">
+              {[1, 2, 3, 4].map((idx) => (
+                <div key={idx} className="notif-skeleton" />
+              ))}
+            </div>
+          );
+        }
+
+        if (visibleNotifications.length === 0) {
+          return (
+            <section className="notif-empty-card">
+              <div className="notif-empty-icon" aria-hidden="true">
+                <Bell size={22} />
+              </div>
+              <h3>
+                {filterMode === "unread"
+                  ? "You're all caught up"
+                  : filterMode === "placements"
+                    ? "No placement announcements yet"
+                    : "No notifications yet"}
+              </h3>
+              <p>
+                {filterMode === "unread"
+                  ? "Every notification has been read. Switch to All to review past updates."
+                  : filterMode === "placements"
+                    ? "When your college placement cell publishes a new drive you are eligible for, it will appear here."
+                    : "Placement drive announcements, milestone unlocks, and upcoming deadlines will appear here automatically."}
+              </p>
+            </section>
+          );
+        }
+
+        return (
+          <section className="notif-list" aria-label="Notification items">
+            {visibleNotifications.map((item) => {
+              const cfg = getNotificationPresentation(item);
+              const TypeIcon = cfg.icon;
+              const hasAction = isSafeInternalActionUrl(item.action_url);
+              const isBusy = busyId === item.id;
+
+              return (
+                <article
+                  key={item.id}
+                  className={`notif-card ${item.is_read ? "is-read" : "is-unread"}`}
                 >
-                  <div className={`notif-icon-wrap ${cfg.tone}`} aria-hidden="true">
-                    <TypeIcon size={18} />
-                  </div>
-
-                  <div className="notif-content">
-                    <div className="notif-meta-row">
-                      <span className={`notif-type-pill ${cfg.tone}`}>
-                        {cfg.label}
-                      </span>
-                      {!item.is_read && (
-                        <span className="notif-unread-dot" title="Unread">
-                          Unread
-                        </span>
-                      )}
-                      <span className="notif-time">
-                        {formatTimestamp(item.created_at)}
-                      </span>
-                    </div>
-
-                    <h3>{item.title}</h3>
-                    <p>{item.message}</p>
-
-                    {hasAction && (
-                      <span className="notif-link-hint">
-                        Open related page
-                        <ArrowUpRight size={13} aria-hidden="true" />
-                      </span>
-                    )}
-                  </div>
-                </button>
-
-                <div className="notif-card-actions">
-                  {!item.is_read && (
-                    <button
-                      type="button"
-                      className="notif-icon-btn"
-                      title="Mark as read"
-                      aria-label={`Mark "${item.title}" as read`}
-                      disabled={isBusy}
-                      onClick={() => handleMarkRead(item.id)}
-                    >
-                      <Check size={15} />
-                    </button>
-                  )}
                   <button
                     type="button"
-                    className="notif-icon-btn is-danger"
-                    title="Delete notification"
-                    aria-label={`Delete "${item.title}"`}
-                    disabled={isBusy}
-                    onClick={() => handleDelete(item)}
+                    className={`notif-card-main ${hasAction ? "is-clickable" : ""}`}
+                    onClick={() => handleNotificationClick(item)}
+                    disabled={!hasAction && item.is_read}
                   >
-                    <Trash2 size={15} />
+                    <div
+                      className={`notif-icon-wrap ${cfg.tone}`}
+                      aria-hidden="true"
+                    >
+                      <TypeIcon size={18} />
+                    </div>
+
+                    <div className="notif-content">
+                      <div className="notif-meta-row">
+                        <span className={`notif-type-pill ${cfg.tone}`}>
+                          {cfg.label}
+                        </span>
+                        {cfg.showEligiblePill && (
+                          <span className="notif-type-pill is-emerald">
+                            Eligible
+                          </span>
+                        )}
+                        {!item.is_read && (
+                          <span className="notif-unread-dot" title="Unread">
+                            Unread
+                          </span>
+                        )}
+                        <span className="notif-time">
+                          {formatTimestamp(item.created_at)}
+                        </span>
+                      </div>
+
+                      <h3>{item.title}</h3>
+                      <p>{item.message}</p>
+
+                      {hasAction && (
+                        <span className="notif-link-hint">
+                          {cfg.actionLabel}
+                          <ArrowUpRight size={13} aria-hidden="true" />
+                        </span>
+                      )}
+                    </div>
                   </button>
-                </div>
-              </article>
-            );
-          })}
-        </section>
-      )}
+
+                  <div className="notif-card-actions">
+                    {!item.is_read && (
+                      <button
+                        type="button"
+                        className="notif-icon-btn"
+                        title="Mark as read"
+                        aria-label={`Mark "${item.title}" as read`}
+                        disabled={isBusy}
+                        onClick={() => handleMarkRead(item.id)}
+                      >
+                        <Check size={15} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="notif-icon-btn is-danger"
+                      title="Delete notification"
+                      aria-label={`Delete "${item.title}"`}
+                      disabled={isBusy}
+                      onClick={() => handleDelete(item)}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        );
+      })()}
     </div>
   );
 }

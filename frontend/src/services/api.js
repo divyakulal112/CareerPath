@@ -1295,3 +1295,642 @@ export async function fetchAdminStudentResumePageImage(
 
   return response.blob();
 }
+
+// Authenticated Admin Placement Management APIs
+export async function getPlacementManagementSummary(options = {}) {
+  const response = await authenticatedFetch(
+    "/api/admin/placement-management/summary",
+    {
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(
+        response,
+        "Failed to load placement management summary."
+      )
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function getPlacementCompanies(options = {}) {
+  const response = await authenticatedFetch(
+    "/api/admin/placement-management/companies",
+    {
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load companies.")
+    );
+  }
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function createPlacementCompany(payload, options = {}) {
+  const response = await authenticatedFetch(
+    "/api/admin/placement-management/companies",
+    {
+      method: "POST",
+      body: payload,
+      json: true,
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to create company.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function updatePlacementCompany(companyId, payload, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/admin/placement-management/companies/${encodeURIComponent(companyId)}`,
+    {
+      method: "PATCH",
+      body: payload,
+      json: true,
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to update company.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function getPlacementDrives(filters = {}, options = {}) {
+  const params = new URLSearchParams();
+  if (filters.status && filters.status !== "All") {
+    params.set("status", filters.status);
+  }
+  if (filters.company_id) {
+    params.set("company_id", filters.company_id);
+  }
+  const qs = params.toString();
+  const path = qs
+    ? `/api/admin/placement-management/drives?${qs}`
+    : "/api/admin/placement-management/drives";
+
+  const response = await authenticatedFetch(path, {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load placement drives.")
+    );
+  }
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function createPlacementDrive(payload, options = {}) {
+  const response = await authenticatedFetch(
+    "/api/admin/placement-management/drives",
+    {
+      method: "POST",
+      body: payload,
+      json: true,
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to create placement drive.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function updatePlacementDrive(driveId, payload, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/admin/placement-management/drives/${encodeURIComponent(driveId)}`,
+    {
+      method: "PATCH",
+      body: payload,
+      json: true,
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to update placement drive.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function updatePlacementDriveStatus(
+  driveId,
+  statusValue,
+  options = {}
+) {
+  const response = await authenticatedFetch(
+    `/api/admin/placement-management/drives/${encodeURIComponent(driveId)}/status`,
+    {
+      method: "PATCH",
+      body: { status: statusValue },
+      json: true,
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to update drive status.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function getPlacementDriveApplications(driveId, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/admin/placement-management/drives/${encodeURIComponent(driveId)}/applications`,
+    {
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load drive applications.")
+    );
+  }
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function createPlacementDriveApplication(
+  driveId,
+  payload,
+  options = {}
+) {
+  const response = await authenticatedFetch(
+    `/api/admin/placement-management/drives/${encodeURIComponent(driveId)}/applications`,
+    {
+      method: "POST",
+      body: payload,
+      json: true,
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to record drive application.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function updatePlacementApplicationStatus(
+  applicationId,
+  payload,
+  options = {}
+) {
+  const response = await authenticatedFetch(
+    `/api/admin/placement-management/applications/${encodeURIComponent(applicationId)}/status`,
+    {
+      method: "PATCH",
+      body: payload,
+      json: true,
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to update application status.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function getPlacementDriveEligibility(driveId, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/admin/placement-management/drives/${encodeURIComponent(driveId)}/eligibility`,
+    {
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to evaluate student eligibility.")
+    );
+  }
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+// Authenticated Student Campus Placement Opportunities APIs
+export async function getStudentPlacementDrives(options = {}) {
+  const response = await authenticatedFetch("/api/placements/drives", {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load placement opportunities.")
+    );
+  }
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function getStudentPlacementDriveDetail(driveId, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/placements/drives/${encodeURIComponent(driveId)}`,
+    {
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load placement drive details.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function applyToPlacementDrive(driveId, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/placements/drives/${encodeURIComponent(driveId)}/apply`,
+    {
+      method: "POST",
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(
+        response,
+        "Failed to submit placement drive application."
+      )
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function getMyPlacementApplications(options = {}) {
+  const response = await authenticatedFetch("/api/placements/applications/me", {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(
+        response,
+        "Failed to load your campus placement applications."
+      )
+    );
+  }
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+// Authenticated Admin Training & Event Management APIs
+export async function getAdminTrainingDashboard(options = {}) {
+  const response = await authenticatedFetch(
+    "/api/admin/training-events/dashboard",
+    {
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load training dashboard.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function getAdminTrainingEvents(filters = {}, options = {}) {
+  const params = new URLSearchParams();
+  if (filters.status && filters.status !== "All") {
+    params.set("status", filters.status);
+  }
+  if (filters.category && filters.category !== "All") {
+    params.set("category", filters.category);
+  }
+  const qs = params.toString();
+  const path = qs
+    ? `/api/admin/training-events?${qs}`
+    : "/api/admin/training-events";
+  const response = await authenticatedFetch(path, {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load training events.")
+    );
+  }
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function createAdminTrainingEvent(payload, options = {}) {
+  const response = await authenticatedFetch("/api/admin/training-events", {
+    method: "POST",
+    body: payload,
+    json: true,
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to create training event.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function updateAdminTrainingEvent(eventId, payload, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/admin/training-events/${encodeURIComponent(eventId)}`,
+    {
+      method: "PATCH",
+      body: payload,
+      json: true,
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to update training event.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function updateAdminTrainingEventStatus(
+  eventId,
+  statusValue,
+  options = {}
+) {
+  const response = await authenticatedFetch(
+    `/api/admin/training-events/${encodeURIComponent(eventId)}/status`,
+    {
+      method: "PATCH",
+      body: { status: statusValue },
+      json: true,
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to update event status.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function getAdminEventRegistrations(
+  eventId,
+  filters = {},
+  options = {}
+) {
+  const params = new URLSearchParams();
+  if (typeof filters.search === "string" && filters.search.trim()) {
+    params.set("search", filters.search.trim());
+  }
+  if (filters.registration_status && filters.registration_status !== "All") {
+    params.set("registration_status", filters.registration_status);
+  }
+  if (filters.attendance_status && filters.attendance_status !== "All") {
+    params.set("attendance_status", filters.attendance_status);
+  }
+  const qs = params.toString();
+  const path = qs
+    ? `/api/admin/training-events/${encodeURIComponent(eventId)}/registrations?${qs}`
+    : `/api/admin/training-events/${encodeURIComponent(eventId)}/registrations`;
+  const response = await authenticatedFetch(path, {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load event registrations.")
+    );
+  }
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function decideAdminEventRegistration(
+  registrationId,
+  registrationStatus,
+  options = {}
+) {
+  const response = await authenticatedFetch(
+    `/api/admin/training-events/registrations/${encodeURIComponent(registrationId)}/decision`,
+    {
+      method: "PATCH",
+      body: { registration_status: registrationStatus },
+      json: true,
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to update registration decision.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function markAdminEventAttendance(
+  registrationId,
+  attendanceStatus,
+  options = {}
+) {
+  const response = await authenticatedFetch(
+    `/api/admin/training-events/registrations/${encodeURIComponent(registrationId)}/attendance`,
+    {
+      method: "PATCH",
+      body: { attendance_status: attendanceStatus },
+      json: true,
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to record attendance.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function getAdminTrainingReports(options = {}) {
+  const response = await authenticatedFetch(
+    "/api/admin/training-events/reports/summary",
+    {
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load training reports.")
+    );
+  }
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function exportAdminTrainingAttendanceCsv(
+  eventId = null,
+  options = {}
+) {
+  const path = eventId
+    ? `/api/admin/training-events/reports/export?event_id=${encodeURIComponent(eventId)}`
+    : "/api/admin/training-events/reports/export";
+  const response = await authenticatedFetch(path, {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to export attendance CSV.")
+    );
+  }
+  const blob = await response.blob();
+  const disposition = response.headers.get("content-disposition") || "";
+  const match = disposition.match(/filename="?([^";\n]+)"?/i);
+  const filename =
+    match?.[1]?.trim() ||
+    (eventId
+      ? `event_attendance_${eventId}.csv`
+      : "training_events_attendance_summary.csv");
+  return { blob, filename };
+}
+
+// Authenticated Student Training & Events APIs
+export async function getStudentTrainingEvents(options = {}) {
+  const response = await authenticatedFetch("/api/training-events", {
+    accessToken: options.accessToken ?? null,
+    signal: options.signal,
+  });
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load training events.")
+    );
+  }
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}
+
+export async function getStudentTrainingEventDetail(eventId, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/training-events/${encodeURIComponent(eventId)}`,
+    {
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to load training event details.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function registerStudentTrainingEvent(eventId, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/training-events/${encodeURIComponent(eventId)}/register`,
+    {
+      method: "POST",
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(
+        response,
+        "Failed to register for training event."
+      )
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function cancelStudentTrainingEvent(eventId, options = {}) {
+  const response = await authenticatedFetch(
+    `/api/training-events/${encodeURIComponent(eventId)}/cancel`,
+    {
+      method: "PATCH",
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(response, "Failed to cancel registration.")
+    );
+  }
+  const result = await response.json();
+  return result.data;
+}
+
+export async function getMyTrainingRegistrations(options = {}) {
+  const response = await authenticatedFetch(
+    "/api/training-events/registrations/me",
+    {
+      accessToken: options.accessToken ?? null,
+      signal: options.signal,
+    }
+  );
+  if (!response.ok) {
+    throw new Error(
+      await parseErrorMessage(
+        response,
+        "Failed to load your event registrations."
+      )
+    );
+  }
+  const result = await response.json();
+  return Array.isArray(result.data) ? result.data : [];
+}

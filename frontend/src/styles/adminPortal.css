@@ -1353,3 +1353,452 @@
     padding: 12px;
   }
 }
+
+/* =========================================================
+   Admin Placement Management: Tabs, Drives, Modals & History
+   ========================================================= */
+.admin-kpi-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.admin-btn-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 10px;
+}
+
+.admin-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-tab-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.admin-tab-btn.is-active {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--accent-lavender-ink);
+  box-shadow: var(--shadow-xs);
+}
+
+.admin-filter-pills {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.admin-filter-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.admin-filter-pill.is-active {
+  background: var(--accent-lavender-soft);
+  border-color: var(--accent-lavender);
+  color: var(--accent-lavender-ink);
+}
+
+.admin-drive-list,
+.admin-app-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-drive-card,
+.admin-app-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: var(--radius-control);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+}
+
+.admin-drive-top,
+.admin-app-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-drive-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-drive-title-row h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.admin-drive-company {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.admin-drive-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.admin-drive-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.admin-drive-meta-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.admin-drive-actions,
+.admin-app-card-actions,
+.admin-inline-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.admin-drive-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.admin-drive-stats {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.admin-drive-status-btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.admin-ghost-btn.is-danger {
+  color: var(--status-danger-ink);
+}
+
+.admin-status-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.admin-status-badge.is-open {
+  background: #e6f4ec;
+  color: #1f6b45;
+}
+
+.admin-status-badge.is-closed {
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-ink);
+}
+
+.admin-status-badge.is-cancelled {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-ink);
+}
+
+.admin-elig-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.admin-elig-badge.is-eligible {
+  background: #e6f4ec;
+  color: #1f6b45;
+}
+
+.admin-elig-badge.is-ineligible {
+  background: #fdf0e6;
+  color: #9a4a12;
+}
+
+.admin-unmet-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: #8a4312;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.admin-unmet-cell {
+  white-space: normal !important;
+  max-width: 320px;
+  font-size: 12.5px;
+}
+
+.admin-workspace-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.admin-drive-picker {
+  min-width: 280px;
+  flex: 1;
+  max-width: 480px;
+}
+
+.admin-status-control-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-status-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.admin-note-input {
+  flex: 1;
+  min-width: 220px;
+  padding: 0 12px;
+  height: 36px;
+}
+
+.admin-history-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.admin-history-box h4 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.admin-history-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+}
+
+.admin-history-list li span {
+  margin-left: 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.admin-history-list li p {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+}
+
+/* Center Modals for Company & Drive forms */
+.admin-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(25, 25, 38, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.admin-modal {
+  width: min(560px, 100%);
+  max-height: 90vh;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: 0 20px 48px rgba(25, 25, 38, 0.18);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.admin-modal-lg {
+  width: min(700px, 100%);
+}
+
+.admin-modal-form {
+  padding: 18px 24px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.admin-form-field span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.admin-input-plain {
+  padding: 0 12px;
+}
+
+.admin-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.admin-textarea:focus {
+  outline: none;
+  border-color: var(--accent-lavender);
+  background: var(--bg-surface);
+}
+
+.admin-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-checkbox-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.admin-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 1080px) {
+  .admin-kpi-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-kpi-grid-4,
+  .admin-form-grid-2,
+  .admin-form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-modal-form {
+    padding: 16px;
+  }
+}
+
+/* Training Event status badges & attendance toggles */
+.admin-status-badge.is-published {
+  background: #e6f4ec;
+  color: #1f6b45;
+}
+
+.admin-status-badge.is-draft {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+.admin-status-badge.is-completed {
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-ink);
+}
+
+.admin-refresh-btn.is-selected-present {
+  background: #e6f4ec;
+  border-color: #b9e2c9;
+  color: #1f6b45;
+}
+
+.admin-refresh-btn.is-selected-absent {
+  background: var(--status-danger-bg);
+  border-color: var(--status-danger-border);
+  color: var(--status-danger-ink);
+}

@@ -20,6 +20,14 @@ const ICON_PATHS = {
       <path d="m15.5 8.5-2 5-5 2 2-5 5-2z" />
     </>
   ),
+  placements: (
+    <>
+      <path d="M3 21h18" />
+      <path d="M5 21V7l8-4v18" />
+      <path d="M19 21V11l-6-4" />
+      <path d="M9 9v.01M9 13v.01M9 17v.01" />
+    </>
+  ),
   roadmap: (
     <>
       <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z" />

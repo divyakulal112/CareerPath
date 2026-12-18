@@ -14,6 +14,8 @@ import Profile from "./pages/Profile";
 import Skills from "./pages/Skills";
 import CareerGoals from "./pages/CareerGoals";
 import CareerExplorer from "./pages/CareerExplorer";
+import PlacementOpportunities from "./pages/PlacementOpportunities";
+import TrainingEvents from "./pages/TrainingEvents";
 import ApplicationTracker from "./pages/ApplicationTracker";
 import Achievements from "./pages/Achievements";
 import Notifications from "./pages/Notifications";
@@ -47,6 +49,11 @@ function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/skills" element={<Skills />} />
             <Route path="/career-explorer" element={<CareerExplorer />} />
+            <Route
+              path="/placement-opportunities"
+              element={<PlacementOpportunities />}
+            />
+            <Route path="/training-events" element={<TrainingEvents />} />
             <Route path="/learning-roadmap" element={<CareerGoals />} />
             <Route
               path="/career-goals"

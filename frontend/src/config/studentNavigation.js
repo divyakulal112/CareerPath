@@ -23,6 +23,16 @@ export const STUDENT_NAV_SECTIONS = [
         path: "/career-explorer",
         icon: "explorer",
       },
+      {
+        label: "Placement Opportunities",
+        path: "/placement-opportunities",
+        icon: "placements",
+      },
+      {
+        label: "Training & Events",
+        path: "/training-events",
+        icon: "calendar",
+      },
       { label: "Learning Roadmap", path: "/learning-roadmap", icon: "roadmap" },
     ],
   },

@@ -1,0 +1,451 @@
+/* Student Training & Events — Soft Editorial Theme */
+.te-page {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 1080px;
+}
+
+.te-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.te-header h1 {
+  margin: 6px 0 8px;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+
+.te-subtitle {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  max-width: 620px;
+}
+
+.te-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.te-refresh-btn:hover:not(:disabled) {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+.te-refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.te-spin {
+  animation: teSpin 0.9s linear infinite;
+}
+
+@keyframes teSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.te-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.te-summary-card {
+  padding: 16px 20px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+}
+
+.te-summary-card span {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.te-summary-card strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.te-alert {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 16px;
+  border-radius: var(--radius-control);
+  font-size: 13.5px;
+}
+
+.te-alert.is-error {
+  background: var(--status-danger-bg);
+  border: 1px solid var(--status-danger-border);
+  color: var(--status-danger-ink);
+}
+
+.te-alert.is-success {
+  background: #e6f4ec;
+  border: 1px solid #b9e2c9;
+  color: #1f6b45;
+}
+
+.te-tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 10px;
+}
+
+.te-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.te-tab-btn.is-active {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--accent-lavender-ink);
+  box-shadow: var(--shadow-xs);
+}
+
+.te-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.te-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.te-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  align-items: center;
+}
+
+.te-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.te-search-input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 36px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13.5px;
+}
+
+.te-search-input:focus {
+  outline: none;
+  border-color: var(--accent-lavender);
+}
+
+.te-select {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.te-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.te-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+}
+
+.te-card.is-focused {
+  border-color: var(--accent-lavender);
+  box-shadow: 0 0 0 3px var(--accent-lavender-soft);
+}
+
+.te-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.te-title-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.te-title-row h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.te-category-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-lavender-soft);
+  color: var(--accent-lavender-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.te-elig-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.te-elig-badge.is-eligible {
+  background: #e6f4ec;
+  color: #1f6b45;
+}
+
+.te-elig-badge.is-ineligible {
+  background: #fdf0e6;
+  color: #9a4a12;
+}
+
+.te-elig-badge.is-closed {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-ink);
+}
+
+.te-elig-badge.is-neutral {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+.te-speaker {
+  margin: 5px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.te-reg-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.te-status-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.te-status-pill.is-rejected {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-ink);
+}
+
+.te-register-btn {
+  padding: 8px 15px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--accent-lavender);
+  background: var(--accent-lavender);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.te-register-btn:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.te-register-btn:disabled {
+  background: var(--bg-subtle);
+  border-color: var(--border-subtle);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.te-cancel-btn {
+  padding: 6px 11px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--status-danger-border);
+  background: var(--bg-surface);
+  color: var(--status-danger-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.te-cancel-btn:hover:not(:disabled) {
+  background: var(--status-danger-bg);
+}
+
+.te-desc {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.te-meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.te-meta-strip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.te-audience-note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.te-ineligible-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: #8a4312;
+}
+
+.te-focused-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.te-focused-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-lavender-ink);
+}
+
+.te-clear-focus-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.te-empty-box {
+  padding: 28px 20px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px dashed var(--border-strong);
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.te-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.te-skeleton-card {
+  height: 150px;
+  border-radius: var(--radius-card);
+  background: linear-gradient(90deg, #f3f1ec 25%, #eae7e0 50%, #f3f1ec 75%);
+  background-size: 200% 100%;
+  animation: teShimmer 1.4s infinite;
+}
+
+@keyframes teShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .te-summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .te-card {
+    padding: 16px;
+  }
+}
