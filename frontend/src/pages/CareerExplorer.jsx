@@ -364,7 +364,7 @@ function OpportunityDetailsModal({
 
   return (
     <div
-      className="ce-modal-backdrop"
+      className="ce-modal-backdrop cm-modal-backdrop-anim"
       role="presentation"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
@@ -373,7 +373,7 @@ function OpportunityDetailsModal({
       }}
     >
       <div
-        className="ce-modal"
+        className="ce-modal cm-modal-panel-anim"
         role="dialog"
         aria-modal="true"
         aria-labelledby="ce-modal-title"

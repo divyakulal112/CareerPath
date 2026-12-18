@@ -1,6 +1,8 @@
-import { NavLink } from "react-router-dom";
+import { useState } from "react";
+import { Link, NavLink } from "react-router-dom";
 import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { STUDENT_NAV_SECTIONS } from "../../config/studentNavigation";
+import { useAuth } from "../../context/AuthContext";
 import NavIcon from "./NavIcon";
 
 function Sidebar({
@@ -10,6 +12,31 @@ function Sidebar({
   onClose,
   onToggleCollapse,
 }) {
+  const auth = useAuth();
+  const [tooltip, setTooltip] = useState(null);
+
+  const userEmail = auth?.user?.email || "";
+  const displayName =
+    auth?.user?.user_metadata?.full_name?.trim() ||
+    userEmail.split("@")[0] ||
+    "Student";
+  const initial = (displayName[0] || "S").toUpperCase();
+
+  function showTooltip(event, label, sublabel) {
+    if (!isCollapsed) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    setTooltip({
+      label,
+      sublabel: sublabel || "",
+      top: rect.top + rect.height / 2,
+      left: rect.right + 12,
+    });
+  }
+
+  function hideTooltip() {
+    setTooltip(null);
+  }
+
   return (
     <aside
       id="student-sidebar"
@@ -17,9 +44,17 @@ function Sidebar({
         isCollapsed ? "is-collapsed" : ""
       }`.trim()}
       aria-label="Student navigation"
+      onScroll={hideTooltip}
     >
       <div className="sidebar-header">
-        <div className="sidebar-brand-wrap">
+        <Link
+          to="/dashboard"
+          className="sidebar-brand-wrap"
+          onClick={onClose}
+          aria-label="CareerMind Dashboard"
+          onMouseEnter={(e) => showTooltip(e, "CareerMind", "Student Workspace")}
+          onMouseLeave={hideTooltip}
+        >
           <span className="sidebar-brand-mark" aria-hidden="true">
             CM
           </span>
@@ -28,15 +63,26 @@ function Sidebar({
               Career<span>Mind.</span>
             </h2>
           )}
-        </div>
+        </Link>
 
         {onToggleCollapse && (
           <button
             type="button"
             className="sidebar-collapse-btn"
-            onClick={onToggleCollapse}
+            onClick={() => {
+              hideTooltip();
+              onToggleCollapse();
+            }}
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-pressed={isCollapsed}
+            onMouseEnter={(e) =>
+              showTooltip(e, isCollapsed ? "Expand sidebar" : "Collapse sidebar")
+            }
+            onMouseLeave={hideTooltip}
+            onFocus={(e) =>
+              showTooltip(e, isCollapsed ? "Expand sidebar" : "Collapse sidebar")
+            }
+            onBlur={hideTooltip}
           >
             {isCollapsed ? (
               <PanelLeftOpen size={15} aria-hidden="true" />
@@ -64,20 +110,41 @@ function Sidebar({
               <NavLink
                 key={item.path}
                 to={item.path}
-                onClick={onClose}
-                title={isCollapsed ? item.label : undefined}
+                onClick={() => {
+                  hideTooltip();
+                  onClose?.();
+                }}
+                aria-label={isCollapsed ? item.label : undefined}
+                onMouseEnter={(e) => showTooltip(e, item.label, section.title)}
+                onMouseLeave={hideTooltip}
+                onFocus={(e) => showTooltip(e, item.label, section.title)}
+                onBlur={hideTooltip}
                 className={({ isActive }) =>
                   `nav-item ${isActive ? "active" : ""}`.trim()
                 }
               >
-                <NavIcon name={item.icon} size={17} className="nav-item-icon" />
-                {!isCollapsed && (
+                {({ isActive }) => (
                   <>
-                    <span className="nav-item-label">{item.label}</span>
-                    {item.comingSoon && (
-                      <span className="nav-soon-badge" title="Not available yet">
-                        Soon
-                      </span>
+                    {isActive && (
+                      <span className="nav-active-rail" aria-hidden="true" />
+                    )}
+                    <NavIcon
+                      name={item.icon}
+                      size={17}
+                      className="nav-item-icon"
+                    />
+                    {!isCollapsed && (
+                      <>
+                        <span className="nav-item-label">{item.label}</span>
+                        {item.comingSoon && (
+                          <span
+                            className="nav-soon-badge"
+                            title="Not available yet"
+                          >
+                            Soon
+                          </span>
+                        )}
+                      </>
                     )}
                   </>
                 )}
@@ -87,10 +154,46 @@ function Sidebar({
         ))}
       </nav>
 
-      {!isCollapsed && (
-        <div className="sidebar-bottom">
-          <p>Career Workspace</p>
-          <small>AI-guided career readiness &amp; placement prep.</small>
+      <Link
+        to="/profile"
+        className="sidebar-user-card"
+        onClick={() => {
+          hideTooltip();
+          onClose?.();
+        }}
+        aria-label={
+          isCollapsed ? `My Profile — ${displayName}` : undefined
+        }
+        onMouseEnter={(e) =>
+          showTooltip(e, displayName, userEmail || "Student Workspace")
+        }
+        onMouseLeave={hideTooltip}
+        onFocus={(e) =>
+          showTooltip(e, displayName, userEmail || "Student Workspace")
+        }
+        onBlur={hideTooltip}
+      >
+        <span className="sidebar-user-avatar" aria-hidden="true">
+          {initial}
+        </span>
+        {!isCollapsed && (
+          <div className="sidebar-user-meta">
+            <strong>{displayName}</strong>
+            <span>{userEmail || "Student Workspace"}</span>
+          </div>
+        )}
+      </Link>
+
+      {isCollapsed && tooltip && (
+        <div
+          className="cm-sidebar-tooltip"
+          role="tooltip"
+          style={{ top: `${tooltip.top}px`, left: `${tooltip.left}px` }}
+        >
+          <span className="cm-sidebar-tooltip-title">{tooltip.label}</span>
+          {tooltip.sublabel && (
+            <span className="cm-sidebar-tooltip-sub">{tooltip.sublabel}</span>
+          )}
         </div>
       )}
     </aside>

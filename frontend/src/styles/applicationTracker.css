@@ -30,7 +30,7 @@
   gap: 22px;
   padding: 26px 28px;
   border-radius: 20px;
-  background: radial-gradient(circle at 100% 0%, rgba(124, 108, 246, 0.12) 0%, transparent 55%), var(--bg-surface);
+  background: radial-gradient(circle at 100% 0%, rgba(224, 147, 36, 0.12) 0%, transparent 55%), var(--bg-surface);
   border: 1px solid var(--border-strong);
   box-shadow: 0 10px 26px rgba(107, 84, 184, 0.06);
 }
@@ -174,7 +174,7 @@
 }
 
 .at-btn-primary {
-  background: linear-gradient(135deg, var(--accent-primary), #6354e8);
+  background: linear-gradient(135deg, var(--accent-primary), #c87f16);
   color: #ffffff;
   box-shadow: 0 6px 14px rgba(105, 88, 212, 0.22);
 }
@@ -550,7 +550,7 @@
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  background: radial-gradient(circle at 100% 0%, rgba(124, 108, 246, 0.12) 0%, transparent 55%), var(--bg-surface);
+  background: radial-gradient(circle at 100% 0%, rgba(224, 147, 36, 0.12) 0%, transparent 55%), var(--bg-surface);
   color: var(--accent-primary-ink);
   display: grid;
   place-items: center;

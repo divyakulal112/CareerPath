@@ -1,0 +1,461 @@
+/* ==========================================================================
+   CareerMind Motion System & Visual Primitives
+   Restrained, Linear / Vercel / Raycast-grade motion with full
+   prefers-reduced-motion support.
+   ========================================================================== */
+
+/* 1. Keyframes */
+@keyframes cmPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cmStaggerRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cmPopEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cmModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cmBackdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes cmBarGrowY {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes cmBarGrowX {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes cmRailIn {
+  from {
+    opacity: 0;
+    transform: scaleY(0.35);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes cmTooltipEnter {
+  from {
+    opacity: 0;
+    transform: translate(-4px, -50%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+
+/* 2. Page Transition & Stagger Helpers */
+.cm-page-transition {
+  animation: cmPageEnter 210ms var(--ease-out) both;
+  will-change: opacity, transform;
+}
+
+.cm-stagger {
+  animation: cmStaggerRise 360ms var(--ease-out) both;
+  animation-delay: calc(var(--stagger-index, 0) * 45ms);
+}
+
+.cm-pop-enter {
+  animation: cmPopEnter 165ms var(--ease-out) both;
+  transform-origin: top right;
+}
+
+.cm-modal-backdrop-anim {
+  animation: cmBackdropFade 160ms var(--ease-out) both;
+}
+
+.cm-modal-panel-anim {
+  animation: cmModalEnter 200ms var(--ease-out) both;
+}
+
+/* Subtle button press feedback */
+button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* 3. Scroll Reveal */
+.cm-reveal {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 420ms var(--ease-out),
+    transform 420ms var(--ease-out);
+  transition-delay: var(--cm-reveal-delay, 0ms);
+}
+
+.cm-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 4. SpotlightCard (subtle pointer-tracked glass hairline lighting) */
+.cm-spotlight-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-top-color: var(--border-top-highlight);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.cm-spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 0%),
+    rgba(224, 147, 36, 0.09),
+    transparent 70%
+  );
+  transition: opacity 220ms var(--ease-out);
+}
+
+.cm-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.cm-spotlight-card.is-interactive:hover {
+  border-color: var(--border-strong);
+  border-top-color: rgba(246, 201, 120, 0.32);
+  background: var(--bg-elevated);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+/* 5. ProgressRing */
+.cm-ring-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cm-ring-svg {
+  transform: rotate(-90deg);
+  display: block;
+}
+
+.cm-ring-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.075);
+}
+
+.cm-ring-indicator {
+  fill: none;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 820ms var(--ease-out);
+}
+
+.cm-ring-indicator.is-amber {
+  stroke: var(--accent-primary);
+}
+
+.cm-ring-indicator.is-emerald {
+  stroke: #34d399;
+}
+
+.cm-ring-indicator.is-blue {
+  stroke: var(--accent-blue);
+}
+
+.cm-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.cm-ring-value {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.cm-ring-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+/* 6. InteractiveBarChart */
+.cm-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.cm-chart-empty {
+  padding: 20px 16px;
+  border-radius: var(--radius-control);
+  background: var(--bg-sidebar);
+  border: 1px dashed var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Horizontal funnel/bar mode */
+.cm-chart-h-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cm-chart-h-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: var(--radius-control);
+  outline: none;
+  transition: background var(--transition-fast);
+}
+
+.cm-chart-h-row:hover,
+.cm-chart-h-row:focus-visible {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.cm-chart-h-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cm-chart-h-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-muted);
+  overflow: hidden;
+}
+
+.cm-chart-h-fill {
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+  animation: cmBarGrowX 640ms var(--ease-out) both;
+  animation-delay: calc(var(--bar-index, 0) * 55ms);
+}
+
+.cm-chart-h-fill.is-amber,
+.cm-chart-v-bar.is-amber {
+  background: linear-gradient(90deg, var(--accent-primary), #f5b951);
+}
+
+.cm-chart-h-fill.is-blue,
+.cm-chart-v-bar.is-blue {
+  background: linear-gradient(90deg, var(--accent-blue), var(--accent-blue-ink));
+}
+
+.cm-chart-h-fill.is-emerald,
+.cm-chart-v-bar.is-emerald {
+  background: linear-gradient(90deg, #10b981, #6ee7b7);
+}
+
+.cm-chart-h-fill.is-rose,
+.cm-chart-v-bar.is-rose {
+  background: linear-gradient(90deg, #e11d48, #fb7185);
+}
+
+.cm-chart-h-fill.is-neutral,
+.cm-chart-v-bar.is-neutral {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.cm-chart-h-val {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Vertical column chart mode */
+.cm-chart-v-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  align-items: end;
+  gap: 10px;
+  height: 148px;
+  padding: 12px 6px 4px;
+}
+
+.cm-chart-v-col {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  outline: none;
+}
+
+.cm-chart-v-bar-wrap {
+  width: 100%;
+  max-width: 34px;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  overflow: hidden;
+}
+
+.cm-chart-v-bar {
+  width: 100%;
+  border-radius: 6px 6px 2px 2px;
+  transform-origin: bottom center;
+  animation: cmBarGrowY 640ms var(--ease-out) both;
+  animation-delay: calc(var(--bar-index, 0) * 55ms);
+  transition: filter var(--transition-fast);
+}
+
+.cm-chart-v-col:hover .cm-chart-v-bar,
+.cm-chart-v-col:focus-visible .cm-chart-v-bar {
+  filter: brightness(1.18);
+}
+
+.cm-chart-v-val {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cm-chart-v-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Floating Chart Tooltip */
+.cm-chart-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #1b1b24;
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: cmPopEnter 120ms var(--ease-out) both;
+}
+
+/* 7. Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .cm-page-transition,
+  .cm-stagger,
+  .cm-pop-enter,
+  .cm-modal-backdrop-anim,
+  .cm-modal-panel-anim,
+  .cm-chart-h-fill,
+  .cm-chart-v-bar,
+  .cm-chart-tooltip,
+  .nav-active-rail,
+  .cm-sidebar-tooltip {
+    animation: none !important;
+  }
+
+  .cm-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .cm-ring-indicator,
+  .cm-spotlight-card,
+  .cm-spotlight-card::before {
+    transition: none !important;
+  }
+}

@@ -1,108 +1,199 @@
+import { Compass, FileCheck2, Sparkles } from "lucide-react";
+
+const DEFAULT_BENEFITS = [
+  {
+    icon: Sparkles,
+    title: "Real-Time Skill Intelligence",
+    detail: "Map technical strengths directly against live industry roles.",
+  },
+  {
+    icon: Compass,
+    title: "Guided Career Roadmaps",
+    detail: "Turn long-term ambitions into structured, trackable milestones.",
+  },
+  {
+    icon: FileCheck2,
+    title: "AI Resume & Interview Prep",
+    detail: "Refine ATS resumes and practice role-specific mock interviews.",
+  },
+];
+
 function AuthShowcasePanel({
-  eyebrow = "AI-POWERED CAREER GUIDANCE",
-  heading = "Your Career Journey Starts Here.",
-  description = "Discover your strengths, organize your skills, and build a clear roadmap toward the career you want with CareerMind.",
-  highlights = [
-    "Personalized Roadmaps",
-    "Skill Tracking",
-    "Goal Milestones",
-  ],
+  eyebrow = "AI CAREER PLATFORM",
+  headingLead = "Navigate your career with",
+  headingAccent = "clarity.",
+  description = "A unified workspace for students and institutions to track skills, analyze resumes, and accelerate placement readiness.",
+  benefits = DEFAULT_BENEFITS,
 }) {
   return (
-    <section className="auth-brand-panel" aria-label="CareerMind overview">
-      <div className="auth-decor-orb auth-decor-orb-one" aria-hidden="true" />
-      <div className="auth-decor-orb auth-decor-orb-two" aria-hidden="true" />
+    <aside className="auth-showcase" aria-label="CareerMind platform overview">
+      <div className="auth-ambient-glow auth-ambient-top" aria-hidden="true" />
+      <div className="auth-ambient-glow auth-ambient-bottom" aria-hidden="true" />
+      <div className="auth-grid-guides" aria-hidden="true" />
 
-      <div className="auth-brand-header">
-        <div className="auth-logo-row">
-          <div className="auth-logo-mark" aria-hidden="true">
-            CM
+      <div className="auth-showcase-inner">
+        {/* Top Brand Strip */}
+        <header className="auth-showcase-top auth-enter-item" style={{ "--enter-delay": "40ms" }}>
+          <div className="auth-logo-row">
+            <span className="auth-logo-mark" aria-hidden="true">
+              CM
+            </span>
+            <span className="auth-logo-text">
+              Career<span>Mind.</span>
+            </span>
           </div>
-          <span className="auth-logo-text">
-            Career<span>Mind.</span>
-          </span>
+          <span className="auth-mono-tag">{"// "}{eyebrow}</span>
+        </header>
+
+        {/* Editorial Headline & Description */}
+        <div className="auth-editorial-copy auth-enter-item" style={{ "--enter-delay": "130ms" }}>
+          <h1>
+            {headingLead}{" "}
+            <span className="auth-headline-accent">{headingAccent}</span>
+          </h1>
+          <p className="auth-brand-subtitle">{description}</p>
         </div>
 
-        <span className="auth-eyebrow">{eyebrow}</span>
-        <h1>{heading}</h1>
-        <p className="auth-brand-subtitle">{description}</p>
-      </div>
-
-      <div className="auth-illustration-wrap" aria-hidden="true">
-        <svg
-          className="auth-illustration-svg"
-          viewBox="0 0 420 230"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
+        {/* Abstract Animated AI / Career Orbital Visual */}
+        <div
+          className="auth-visual-stage auth-enter-item"
+          style={{ "--enter-delay": "220ms" }}
+          aria-hidden="true"
         >
-          <defs>
-            <linearGradient id="cmDarkCanvas" x1="0" y1="0" x2="420" y2="230" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#14141c" />
-              <stop offset="100%" stopColor="#0d0d13" />
-            </linearGradient>
-            <linearGradient id="cmBarGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#7c6cf6" />
-              <stop offset="100%" stopColor="#60a5fa" />
-            </linearGradient>
-          </defs>
+          <svg
+            className="auth-orbital-svg"
+            viewBox="0 0 460 220"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <radialGradient id="authCoreGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#ffc24a" stopOpacity="0.92" />
+                <stop offset="40%" stopColor="#e09324" stopOpacity="0.34" />
+                <stop offset="100%" stopColor="#e09324" stopOpacity="0" />
+              </radialGradient>
+              <linearGradient id="authArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#ffc24a" stopOpacity="0.85" />
+                <stop offset="60%" stopColor="#e09324" stopOpacity="0.35" />
+                <stop offset="100%" stopColor="#60a5fa" stopOpacity="0.15" />
+              </linearGradient>
+            </defs>
 
-          <rect x="4" y="4" width="412" height="222" rx="14" fill="url(#cmDarkCanvas)" stroke="rgba(255,255,255,0.08)" />
+            {/* Subtle horizontal datum line */}
+            <line
+              x1="28"
+              y1="110"
+              x2="432"
+              y2="110"
+              stroke="rgba(255,255,255,0.06)"
+              strokeDasharray="3 5"
+            />
 
-          {/* Main Dashboard Card */}
-          <rect x="22" y="24" width="242" height="182" rx="12" fill="#17171f" stroke="rgba(255,255,255,0.08)" />
-          <rect x="38" y="42" width="84" height="9" rx="4.5" fill="#7c6cf6" fillOpacity="0.32" />
-          <rect x="38" y="60" width="146" height="11" rx="5.5" fill="#f4f4f6" fillOpacity="0.88" />
+            {/* Outer slow-rotating orbital ring */}
+            <g className="auth-orbit-outer">
+              <circle
+                cx="230"
+                cy="110"
+                r="88"
+                stroke="rgba(255,255,255,0.08)"
+                strokeWidth="1"
+              />
+              <circle
+                cx="230"
+                cy="110"
+                r="88"
+                stroke="url(#authArcGrad)"
+                strokeWidth="1.4"
+                strokeDasharray="96 460"
+                strokeLinecap="round"
+              />
+              <circle cx="318" cy="110" r="3.5" fill="#ffc24a" />
+              <circle cx="142" cy="110" r="2.5" fill="#93c5fd" fillOpacity="0.8" />
+            </g>
 
-          {/* Progress Bar */}
-          <rect x="38" y="88" width="208" height="8" rx="4" fill="#232330" />
-          <rect x="38" y="88" width="152" height="8" rx="4" fill="url(#cmBarGrad)" />
+            {/* Middle counter-rotating orbital ring */}
+            <g className="auth-orbit-mid">
+              <circle
+                cx="230"
+                cy="110"
+                r="58"
+                stroke="rgba(224,147,36,0.22)"
+                strokeWidth="1"
+                strokeDasharray="4 6"
+              />
+              <circle cx="230" cy="52" r="3" fill="#f6c978" />
+              <circle cx="230" cy="168" r="2.5" fill="#34d399" fillOpacity="0.85" />
+            </g>
 
-          {/* Career Growth Chart */}
-          <rect x="38" y="112" width="208" height="76" rx="10" fill="#111116" stroke="rgba(255,255,255,0.06)" />
-          <path
-            d="M54 168 L98 148 L140 155 L186 130 L230 123"
-            stroke="url(#cmBarGrad)"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="98" cy="148" r="4" fill="#7c6cf6" />
-          <circle cx="140" cy="155" r="4" fill="#8f80ff" />
-          <circle cx="186" cy="130" r="4" fill="#60a5fa" />
-          <circle cx="230" cy="123" r="5" fill="#34d399" />
+            {/* Inner crisp ring */}
+            <circle
+              cx="230"
+              cy="110"
+              r="30"
+              stroke="rgba(255,194,74,0.45)"
+              strokeWidth="1.2"
+            />
 
-          {/* Floating Milestone Card */}
-          <rect x="278" y="28" width="120" height="82" rx="12" fill="#17171f" stroke="rgba(255,255,255,0.08)" />
-          <circle cx="300" cy="52" r="11" fill="rgba(16,185,129,0.16)" stroke="rgba(52,211,153,0.35)" />
-          <path
-            d="M295.5 52 L298.8 55.3 L305 49"
-            stroke="#6ee7b7"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <rect x="319" y="45" width="64" height="7" rx="3.5" fill="#f4f4f6" fillOpacity="0.85" />
-          <rect x="319" y="57" width="46" height="5.5" rx="2.75" fill="#a1a1b0" fillOpacity="0.55" />
-          <rect x="290" y="79" width="96" height="17" rx="8.5" fill="rgba(124,108,246,0.16)" stroke="rgba(124,108,246,0.3)" />
-          <rect x="302" y="85.5" width="58" height="4" rx="2" fill="#c7befd" />
+            {/* Ambient AI Core */}
+            <circle cx="230" cy="110" r="46" fill="url(#authCoreGlow)" className="auth-core-pulse" />
+            <circle cx="230" cy="110" r="7" fill="#ffd98a" />
 
-          {/* Student / AI Readiness Card */}
-          <rect x="278" y="122" width="120" height="82" rx="12" fill="#17171f" stroke="rgba(255,255,255,0.08)" />
-          <rect x="292" y="138" width="92" height="36" rx="7" fill="#111116" stroke="rgba(255,255,255,0.06)" />
-          <rect x="302" y="148" width="48" height="5" rx="2.5" fill="#7c6cf6" />
-          <rect x="302" y="159" width="68" height="4" rx="2" fill="#a1a1b0" fillOpacity="0.55" />
-          <rect x="292" y="182" width="92" height="7" rx="3.5" fill="rgba(96,165,250,0.22)" />
-        </svg>
+            {/* Telemetry Side Nodes */}
+            <g className="auth-side-node auth-float-a">
+              <rect
+                x="34"
+                y="46"
+                width="98"
+                height="44"
+                rx="9"
+                fill="rgba(17,17,22,0.85)"
+                stroke="rgba(255,255,255,0.09)"
+              />
+              <circle cx="50" cy="62" r="3.5" fill="#ffc24a" />
+              <rect x="61" y="59" width="52" height="5" rx="2.5" fill="rgba(244,244,246,0.75)" />
+              <rect x="47" y="74" width="70" height="4" rx="2" fill="rgba(224,147,36,0.35)" />
+            </g>
+
+            <g className="auth-side-node auth-float-b">
+              <rect
+                x="328"
+                y="130"
+                width="98"
+                height="44"
+                rx="9"
+                fill="rgba(17,17,22,0.85)"
+                stroke="rgba(255,255,255,0.09)"
+              />
+              <circle cx="344" cy="146" r="3.5" fill="#34d399" />
+              <rect x="355" y="143" width="54" height="5" rx="2.5" fill="rgba(244,244,246,0.75)" />
+              <rect x="341" y="158" width="62" height="4" rx="2" fill="rgba(52,211,153,0.38)" />
+            </g>
+          </svg>
+        </div>
+
+        {/* Three Concise Platform Benefits — Individually Staggered */}
+        <ul className="auth-benefits-list">
+          {benefits.map((item, idx) => {
+            const IconComponent = item.icon;
+            return (
+              <li
+                key={item.title}
+                className="auth-benefit-row auth-enter-item"
+                style={{ "--enter-delay": `${320 + idx * 110}ms` }}
+              >
+                <span className="auth-benefit-icon" aria-hidden="true">
+                  <IconComponent size={15} />
+                </span>
+                <div className="auth-benefit-text">
+                  <strong>{item.title}</strong>
+                  <span>{item.detail}</span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </div>
-
-      <div className="auth-feature-chips">
-        {highlights.map((item) => (
-          <span className="auth-feature-chip" key={item}>
-            {item}
-          </span>
-        ))}
-      </div>
-    </section>
+    </aside>
   );
 }
 

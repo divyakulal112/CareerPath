@@ -25,6 +25,12 @@ import {
   Trophy,
   X,
 } from "lucide-react";
+import {
+  AnimatedCounter,
+  InteractiveBarChart,
+  RevealSection,
+  SpotlightCard,
+} from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import {
   createApplication,
@@ -372,56 +378,96 @@ function ApplicationTracker() {
 
       {/* Summary Cards */}
       <section className="at-stats-grid" aria-label="Application summary">
-        <div className="at-stat-card">
+        <SpotlightCard interactive className="at-stat-card cm-stagger" style={{ "--stagger-index": 0 }}>
           <span className="at-stat-icon is-lavender">
             <ClipboardList size={18} aria-hidden="true" />
           </span>
           <div>
             <p>Total Applications</p>
-            <strong>{loading ? "…" : stats.total}</strong>
+            <strong>
+              {loading ? "…" : <AnimatedCounter value={stats.total} />}
+            </strong>
           </div>
-        </div>
+        </SpotlightCard>
 
-        <div className="at-stat-card">
+        <SpotlightCard interactive className="at-stat-card cm-stagger" style={{ "--stagger-index": 1 }}>
           <span className="at-stat-icon is-blue">
             <Bookmark size={18} aria-hidden="true" />
           </span>
           <div>
             <p>Saved</p>
-            <strong>{loading ? "…" : stats.saved}</strong>
+            <strong>
+              {loading ? "…" : <AnimatedCounter value={stats.saved} />}
+            </strong>
           </div>
-        </div>
+        </SpotlightCard>
 
-        <div className="at-stat-card">
+        <SpotlightCard interactive className="at-stat-card cm-stagger" style={{ "--stagger-index": 2 }}>
           <span className="at-stat-icon is-indigo">
             <Clock size={18} aria-hidden="true" />
           </span>
           <div>
             <p>In Progress</p>
-            <strong>{loading ? "…" : stats.inProgress}</strong>
+            <strong>
+              {loading ? "…" : <AnimatedCounter value={stats.inProgress} />}
+            </strong>
           </div>
-        </div>
+        </SpotlightCard>
 
-        <div className="at-stat-card">
+        <SpotlightCard interactive className="at-stat-card cm-stagger" style={{ "--stagger-index": 3 }}>
           <span className="at-stat-icon is-amber">
             <Sparkles size={18} aria-hidden="true" />
           </span>
           <div>
             <p>Interviews</p>
-            <strong>{loading ? "…" : stats.interviews}</strong>
+            <strong>
+              {loading ? "…" : <AnimatedCounter value={stats.interviews} />}
+            </strong>
           </div>
-        </div>
+        </SpotlightCard>
 
-        <div className="at-stat-card">
+        <SpotlightCard interactive className="at-stat-card cm-stagger" style={{ "--stagger-index": 4 }}>
           <span className="at-stat-icon is-emerald">
             <Trophy size={18} aria-hidden="true" />
           </span>
           <div>
             <p>Offers</p>
-            <strong>{loading ? "…" : stats.offers}</strong>
+            <strong>
+              {loading ? "…" : <AnimatedCounter value={stats.offers} />}
+            </strong>
           </div>
-        </div>
+        </SpotlightCard>
       </section>
+
+      {!loading && applications.length > 0 && (
+        <RevealSection>
+          <SpotlightCard className="cm-inline-analytics-card">
+            <div className="cm-inline-analytics-head">
+              <div>
+                <p className="eyebrow">PIPELINE VISUALIZATION</p>
+                <h3>Application Funnel</h3>
+              </div>
+              <span className="cm-inline-analytics-count">
+                {applications.length} tracked
+              </span>
+            </div>
+            <InteractiveBarChart
+              orientation="horizontal"
+              data={[
+                { label: "Saved", value: stats.saved, tone: "neutral" },
+                { label: "Applied", value: stats.inProgress, tone: "blue" },
+                { label: "Interview", value: stats.interviews, tone: "amber" },
+                { label: "Offer", value: stats.offers, tone: "emerald" },
+                {
+                  label: "Rejected",
+                  value: applications.filter((a) => a.status === "Rejected").length,
+                  tone: "rose",
+                },
+              ].filter((d) => d.value > 0)}
+            />
+          </SpotlightCard>
+        </RevealSection>
+      )}
 
       {/* Manual Add Application Form */}
       {showAddForm && (

@@ -1,0 +1,263 @@
+/* ==========================================================================
+   CareerMind Capabilities Section — Amber Holographic Glass Band
+   Integrated seamlessly into the Obsidian & Amber Bento Dashboard.
+   ========================================================================== */
+
+.cap-section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 26px 28px 28px;
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(
+      ellipse 70% 50% at 50% 0%,
+      rgba(224, 147, 36, 0.065) 0%,
+      transparent 70%
+    ),
+    #0b0b0f;
+  border: 1px solid var(--border-subtle);
+  border-top-color: var(--border-top-highlight);
+  overflow: hidden;
+}
+
+.cap-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.cap-strip-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cap-strip-rule {
+  width: 28px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.cap-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 620px;
+}
+
+.cap-headline {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 520;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  color: var(--text-primary);
+}
+
+.cap-amber-word {
+  background: linear-gradient(135deg, #ffc24a 0%, #e9931e 55%, #b86711 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.cap-lede {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.cap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cap-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  background:
+    radial-gradient(
+      140px circle at 50% 24%,
+      rgba(190, 112, 22, 0.16),
+      transparent 72%
+    ),
+    rgba(255, 255, 255, 0.022);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  border-top-color: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  text-decoration: none;
+  overflow: hidden;
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.cap-card:hover {
+  border-color: rgba(224, 147, 36, 0.34);
+  border-top-color: rgba(246, 201, 120, 0.44);
+  transform: translateY(-2px);
+}
+
+.cap-stage {
+  height: 122px;
+  display: grid;
+  place-items: center;
+  padding: 14px 18px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.cap-glyph-svg {
+  width: 100%;
+  max-width: 180px;
+  height: 100%;
+  overflow: visible;
+}
+
+.cap-wire {
+  fill: none;
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
+.cap-wire-faint {
+  stroke: rgba(255, 194, 74, 0.22);
+}
+
+.cap-wire-mid {
+  stroke: rgba(233, 147, 30, 0.52);
+}
+
+.cap-wire-bright {
+  stroke: rgba(255, 194, 74, 0.9);
+}
+
+.cap-wire-fill {
+  stroke: rgba(255, 194, 74, 0.55);
+  stroke-width: 0.9;
+}
+
+.cap-sheet {
+  stroke-width: 1.1;
+}
+
+.cap-sheet-back {
+  fill: rgba(224, 147, 36, 0.04);
+  stroke: rgba(255, 194, 74, 0.2);
+}
+
+.cap-sheet-mid {
+  fill: rgba(224, 147, 36, 0.07);
+  stroke: rgba(233, 147, 30, 0.42);
+}
+
+.cap-sheet-front {
+  fill: rgba(17, 17, 22, 0.85);
+  stroke: rgba(255, 194, 74, 0.72);
+}
+
+.cap-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.cap-body-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cap-body h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 550;
+  letter-spacing: -0.015em;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.cap-card-arrow {
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: transform var(--transition-fast), color var(--transition-fast);
+}
+
+.cap-card:hover .cap-card-arrow {
+  color: var(--accent-primary-ink);
+  transform: translate(2px, -2px);
+}
+
+.cap-body p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.cap-card-cta {
+  margin-top: auto;
+  padding-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-primary-ink);
+}
+
+@media (max-width: 1024px) {
+  .cap-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cap-card {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .cap-stage {
+    width: 160px;
+    height: auto;
+    flex-shrink: 0;
+    border-bottom: none;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+  }
+}
+
+@media (max-width: 640px) {
+  .cap-section {
+    padding: 20px 16px;
+  }
+
+  .cap-strip-right {
+    display: none;
+  }
+
+  .cap-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .cap-stage {
+    width: 100%;
+    height: 104px;
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+}

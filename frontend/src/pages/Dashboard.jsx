@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity,
@@ -6,16 +6,26 @@ import {
   ArrowRight,
   ArrowUpRight,
   Award,
+  BarChart3,
   Briefcase,
   CalendarClock,
   CheckCircle2,
   Compass,
   FileText,
+  Mic,
   RefreshCw,
   Sparkles,
   Target,
   Trophy,
 } from "lucide-react";
+import {
+  AnimatedCounter,
+  InteractiveBarChart,
+  ProgressRing,
+  RevealSection,
+  SpotlightCard,
+} from "../components/ui";
+import CapabilitiesSection from "../components/dashboard/CapabilitiesSection";
 import { useAuth } from "../context/AuthContext";
 import {
   getMyAchievements,
@@ -140,7 +150,7 @@ function buildRecentActivity({ applications, resumes, achievementsData }) {
         timestamp: ts,
         ms,
         icon: FileText,
-        tone: "is-lavender",
+        tone: "is-amber",
         to: "/resume",
       });
     }
@@ -165,7 +175,7 @@ function buildRecentActivity({ applications, resumes, achievementsData }) {
     }
   }
 
-  return items.sort((a, b) => b.ms - a.ms).slice(0, 4);
+  return items.sort((a, b) => b.ms - a.ms).slice(0, 5);
 }
 
 function Dashboard() {
@@ -187,6 +197,11 @@ function Dashboard() {
 
   const [loading, setLoading] = useState(() => Boolean(accessToken));
   const [loadWarning, setLoadWarning] = useState("");
+  const [loadedFlags, setLoadedFlags] = useState({
+    profile: false,
+    roadmap: false,
+    achievements: false,
+  });
 
   useEffect(() => {
     if (!accessToken) {
@@ -275,6 +290,12 @@ function Dashboard() {
         setAchievementsData(null);
       }
 
+      setLoadedFlags({
+        profile: profileRes.status === "fulfilled",
+        roadmap: tasksRes.status === "fulfilled",
+        achievements: achievementsRes.status === "fulfilled",
+      });
+
       if (failed.length > 0) {
         setLoadWarning(
           `Some overview data (${failed.join(", ")}) could not be loaded.`
@@ -300,8 +321,111 @@ function Dashboard() {
   const roadmapPreview = getRoadmapPreview(goals, roadmapTasks, 1);
   const nextTask = roadmapPreview.nextTasks[0] || null;
 
-  const unlockedCount = achievementsData?.summary?.unlocked_count ?? null;
-  const totalMilestones = achievementsData?.summary?.total_count ?? null;
+  const unlockedCount = achievementsData?.summary?.unlocked_count ?? 0;
+  const totalMilestones = achievementsData?.summary?.total_count ?? 0;
+  const milestonePercent = achievementsData?.summary?.completion_percent ?? 0;
+
+  // Composite Career Readiness from real loaded student metrics only (returns null if unavailable)
+  const readinessScore = useMemo(() => {
+    if (loading) return null;
+    const signals = [];
+    if (loadedFlags.profile && profile) {
+      signals.push(completion.percentage);
+    }
+    if (loadedFlags.roadmap && overallRoadmap.totalTasks > 0) {
+      signals.push(overallRoadmap.percentage);
+    }
+    if (loadedFlags.achievements && totalMilestones > 0) {
+      signals.push(milestonePercent);
+    }
+    if (signals.length === 0) return null;
+    return Math.round(
+      signals.reduce((sum, val) => sum + val, 0) / signals.length
+    );
+  }, [
+    loading,
+    loadedFlags.profile,
+    loadedFlags.roadmap,
+    loadedFlags.achievements,
+    profile,
+    completion.percentage,
+    overallRoadmap.totalTasks,
+    overallRoadmap.percentage,
+    totalMilestones,
+    milestonePercent,
+  ]);
+
+  // Real data visualization: Application Pipeline or Skill Proficiency breakdown
+  const analyticsChart = useMemo(() => {
+    if (applications.length > 0) {
+      const stages = [
+        { key: "Saved", label: "Saved", tone: "neutral" },
+        { key: "Applied", label: "Applied", tone: "blue" },
+        { key: "Interview", label: "Interview", tone: "amber" },
+        { key: "Offer", label: "Offer", tone: "emerald" },
+        { key: "Rejected", label: "Rejected", tone: "rose" },
+      ];
+      const data = stages
+        .map((stage) => {
+          const count = applications.filter(
+            (app) => (app.status || "Saved") === stage.key
+          ).length;
+          return {
+            label: stage.label,
+            value: count,
+            tone: stage.tone,
+            hint: `${count} ${count === 1 ? "application" : "applications"} in ${stage.label}`,
+          };
+        })
+        .filter((d) => d.value > 0);
+
+      return {
+        eyebrow: "APPLICATION PIPELINE",
+        linkLabel: "Open tracker",
+        linkTo: "/applications",
+        data,
+        emptyText: "Track job applications to visualize your funnel.",
+      };
+    }
+
+    if (skills.length > 0) {
+      const levels = [
+        { key: "advanced", label: "Advanced", tone: "amber" },
+        { key: "intermediate", label: "Intermediate", tone: "blue" },
+        { key: "beginner", label: "Beginner", tone: "emerald" },
+      ];
+      const data = levels
+        .map((lvl) => {
+          const count = skills.filter(
+            (s) => String(s.proficiency || "").toLowerCase() === lvl.key
+          ).length;
+          return {
+            label: lvl.label,
+            value: count,
+            tone: lvl.tone,
+            hint: `${count} ${lvl.label.toLowerCase()} ${count === 1 ? "skill" : "skills"}`,
+          };
+        })
+        .filter((d) => d.value > 0);
+
+      return {
+        eyebrow: "SKILL DISTRIBUTION",
+        linkLabel: "Manage skills",
+        linkTo: "/skills",
+        data,
+        emptyText: "Add skills with proficiency levels to see your breakdown.",
+      };
+    }
+
+    return {
+      eyebrow: "CAREER ANALYTICS",
+      linkLabel: "Explore roles",
+      linkTo: "/career-explorer",
+      data: [],
+      emptyText:
+        "Add skills or track applications to unlock live pipeline analytics.",
+    };
+  }, [applications, skills]);
 
   // Combine strictly validated upcoming goal & application deadlines
   const goalReminders = getUpcomingGoalDeadlines(goals, todayIso, 3).map(
@@ -317,7 +441,7 @@ function Dashboard() {
   const appReminders = getUpcomingApplicationDeadlines(applications, todayIso);
   const upcomingReminders = [...goalReminders, ...appReminders]
     .sort((a, b) => a.daysLeft - b.daysLeft)
-    .slice(0, 3);
+    .slice(0, 4);
 
   const recentActivity = loading
     ? []
@@ -328,17 +452,19 @@ function Dashboard() {
   if (!loading) {
     if (!profile || completion.percentage < 100) {
       nextStep = {
-        eyebrow: "NEXT STEP",
-        title: profile ? "Complete your student profile" : "Set up your student profile",
+        eyebrow: "NEXT PRIORITY",
+        title: profile
+          ? "Complete your student profile"
+          : "Set up your student profile",
         description: profile
-          ? `You've completed ${completion.completedFields} of ${completion.totalFields} profile fields. Finishing your profile improves opportunity matching and mock interviews.`
+          ? `You have completed ${completion.completedFields} of ${completion.totalFields} profile fields. Finishing your profile sharpens opportunity matching and mock interviews.`
           : "Add your education, specialization, and target career role to unlock personalized career tools.",
         cta: profile ? "Finish Profile" : "Create Profile",
         to: "/profile",
       };
     } else if (skills.length === 0) {
       nextStep = {
-        eyebrow: "NEXT STEP",
+        eyebrow: "NEXT PRIORITY",
         title: "Add your core skills",
         description:
           "Build your skills inventory so Career Explorer can calculate accurate skill alignment for jobs and internships.",
@@ -347,7 +473,7 @@ function Dashboard() {
       };
     } else if (nextTask && roadmapPreview.goal) {
       nextStep = {
-        eyebrow: "CONTINUE WHERE YOU LEFT OFF",
+        eyebrow: "CONTINUE ROADMAP",
         title: nextTask.title,
         description: `Next task on your ${roadmapPreview.goal.targetRole} roadmap (${roadmapPreview.progress.completedTasks}/${roadmapPreview.progress.totalTasks} tasks completed).`,
         cta: "Open Learning Roadmap",
@@ -355,7 +481,7 @@ function Dashboard() {
       };
     } else if (resumes.length === 0) {
       nextStep = {
-        eyebrow: "NEXT STEP",
+        eyebrow: "NEXT PRIORITY",
         title: "Build or analyze your resume",
         description:
           "Create an ATS-friendly resume or upload a PDF for structured feedback tailored to your target role.",
@@ -364,7 +490,7 @@ function Dashboard() {
       };
     } else if (applications.length === 0) {
       nextStep = {
-        eyebrow: "NEXT STEP",
+        eyebrow: "NEXT PRIORITY",
         title: "Explore matching opportunities",
         description:
           "Browse live jobs and internships matched to your skills and save promising roles to your tracker.",
@@ -384,21 +510,28 @@ function Dashboard() {
     }
   }
 
-  const statItems = [
+  const submittedApps = applications.filter((a) => a.status !== "Saved").length;
+
+  const kpiCards = [
     {
-      label: "Skills",
-      value: loading ? "—" : String(skills.length),
-      meta: skills.length === 1 ? "1 skill tracked" : `${skills.length} skills tracked`,
+      label: "Skills Tracked",
+      numericValue: skills.length,
+      suffix: "",
+      meta:
+        skills.length === 1
+          ? "1 verified skill"
+          : `${skills.length} skills in profile`,
       icon: Sparkles,
-      tone: "is-lavender",
+      tone: "is-amber",
       to: "/skills",
     },
     {
       label: "Roadmap Progress",
-      value: loading ? "—" : `${overallRoadmap.percentage}%`,
+      numericValue: overallRoadmap.percentage,
+      suffix: "%",
       meta:
         overallRoadmap.totalTasks > 0
-          ? `${overallRoadmap.completedTasks} of ${overallRoadmap.totalTasks} tasks`
+          ? `${overallRoadmap.completedTasks} of ${overallRoadmap.totalTasks} tasks done`
           : `${goals.length} career ${goals.length === 1 ? "goal" : "goals"}`,
       icon: Target,
       tone: "is-blue",
@@ -406,10 +539,11 @@ function Dashboard() {
     },
     {
       label: "Applications",
-      value: loading ? "—" : String(applications.length),
+      numericValue: applications.length,
+      suffix: "",
       meta:
         applications.length > 0
-          ? `${applications.filter((a) => a.status !== "Saved").length} submitted`
+          ? `${submittedApps} submitted`
           : "None tracked yet",
       icon: Briefcase,
       tone: "is-emerald",
@@ -417,14 +551,11 @@ function Dashboard() {
     },
     {
       label: "Milestones",
-      value: loading
-        ? "—"
-        : unlockedCount !== null && totalMilestones !== null
-        ? `${unlockedCount}/${totalMilestones}`
-        : "—",
+      numericValue: unlockedCount,
+      suffix: totalMilestones > 0 ? `/${totalMilestones}` : "",
       meta:
-        achievementsData?.summary
-          ? `${achievementsData.summary.completion_percent}% unlocked`
+        totalMilestones > 0
+          ? `${milestonePercent}% unlocked`
           : "View achievements",
       icon: Trophy,
       tone: "is-amber",
@@ -432,241 +563,357 @@ function Dashboard() {
     },
   ];
 
-  const hasSecondaryColumn = !loading && upcomingReminders.length > 0;
+  const hasDeadlines = !loading && upcomingReminders.length > 0;
+  const hasActivity = !loading && recentActivity.length > 0;
 
   return (
-    <div className="min-dash">
-      {/* 1. Personalized Welcome & Profile Completion */}
-      <section className="min-dash-hero">
-        <div className="min-dash-greeting">
-          <div className="min-dash-hero-meta">
-            <p className="eyebrow">CAREER OVERVIEW</p>
+    <div className="bento-dash">
+      {/* Row 1: Asymmetrical Bento Hero + Career Readiness Ring */}
+      <section className="bento-hero-grid" aria-label="Career overview">
+        <SpotlightCard className="bento-hero-card">
+          <div className="bento-hero-meta">
+            <span className="bento-eyebrow">CAREER WORKSPACE // OVERVIEW</span>
             {profile?.target_role && (
-              <span className="min-dash-role-pill">{profile.target_role}</span>
+              <span className="bento-role-pill">{profile.target_role}</span>
             )}
           </div>
           <h1>
             {greeting}, {studentName}
           </h1>
-          <p className="min-dash-subtitle">
+          <p className="bento-hero-subtitle">
             {profile?.target_role
               ? `Track your skills, roadmap milestones, and applications toward becoming a ${profile.target_role}.`
               : "Track your skills, roadmap milestones, and job readiness in one workspace."}
           </p>
-        </div>
 
-        <div className="min-dash-progress-card">
-          <div className="min-dash-progress-head">
-            <span>Profile completion</span>
-            <strong>{loading ? "—" : `${completion.percentage}%`}</strong>
+          <div className="bento-quick-actions" aria-label="Quick actions">
+            <Link to="/resume" className="bento-quick-pill">
+              <FileText size={13} aria-hidden="true" />
+              Resume Analyzer
+            </Link>
+            <Link to="/mock-interviews" className="bento-quick-pill">
+              <Mic size={13} aria-hidden="true" />
+              Mock Interview
+            </Link>
+            <Link to="/career-explorer" className="bento-quick-pill">
+              <Compass size={13} aria-hidden="true" />
+              Career Explorer
+            </Link>
+            <Link to="/learning-roadmap" className="bento-quick-pill">
+              <Target size={13} aria-hidden="true" />
+              Learning Roadmap
+            </Link>
           </div>
-          <div
-            className="min-dash-progress-track"
-            role="progressbar"
-            aria-label="Profile completion"
-            aria-valuenow={loading ? 0 : completion.percentage}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <div
-              className="min-dash-progress-fill"
-              style={{ width: `${loading ? 0 : completion.percentage}%` }}
+        </SpotlightCard>
+
+        <SpotlightCard className="bento-readiness-card">
+          <div className="bento-readiness-ring-col">
+            <ProgressRing
+              value={readinessScore ?? 0}
+              valueText={readinessScore === null ? "—" : null}
+              loading={loading}
+              size={112}
+              strokeWidth={8}
+              tone="amber"
+              label={readinessScore === null && !loading ? "N/A" : "READY"}
+              ariaLabel={
+                readinessScore === null
+                  ? "Career readiness unavailable"
+                  : `Overall career readiness ${readinessScore} percent`
+              }
             />
           </div>
-          <div className="min-dash-progress-foot">
-            <span>
-              {loading
-                ? "Syncing your overview..."
-                : `${completion.completedFields} of ${completion.totalFields} fields complete`}
-            </span>
+          <div className="bento-readiness-info">
+            <span className="bento-eyebrow">READINESS INDEX</span>
+            {readinessScore === null && !loading ? (
+              <p className="bento-readiness-unavailable">
+                Not enough data yet. Save your profile or add roadmap tasks to
+                calculate readiness.
+              </p>
+            ) : (
+              <ul className="bento-readiness-list">
+                <li>
+                  <span>Profile</span>
+                  <strong>
+                    {loading || !loadedFlags.profile
+                      ? "—"
+                      : `${completion.percentage}%`}
+                  </strong>
+                </li>
+                <li>
+                  <span>Roadmap</span>
+                  <strong>
+                    {loading || !loadedFlags.roadmap
+                      ? "—"
+                      : `${overallRoadmap.percentage}%`}
+                  </strong>
+                </li>
+                <li>
+                  <span>Milestones</span>
+                  <strong>
+                    {loading || !loadedFlags.achievements
+                      ? "—"
+                      : `${milestonePercent}%`}
+                  </strong>
+                </li>
+              </ul>
+            )}
             {!loading &&
               (completion.percentage < 100 ? (
-                <Link to="/profile" className="min-dash-progress-link">
-                  Update
+                <Link to="/profile" className="bento-readiness-link">
+                  Complete profile ({completion.completedFields}/
+                  {completion.totalFields})
                   <ArrowRight size={12} aria-hidden="true" />
                 </Link>
               ) : (
-                <span className="min-dash-complete-badge">
+                <span className="bento-complete-badge">
                   <CheckCircle2 size={12} aria-hidden="true" />
-                  Ready
+                  Profile complete
                 </span>
               ))}
           </div>
-        </div>
+        </SpotlightCard>
       </section>
 
       {loadWarning && (
-        <div className="min-dash-alert" role="alert">
-          <div className="min-dash-alert-text">
+        <div className="bento-alert" role="alert">
+          <div className="bento-alert-text">
             <AlertCircle size={16} aria-hidden="true" />
             <span>{loadWarning}</span>
           </div>
           <button
             type="button"
-            className="min-dash-retry-btn"
+            className="bento-retry-btn"
             onClick={() => setReloadNonce((n) => n + 1)}
           >
-            <RefreshCw size={13} />
+            <RefreshCw size={13} aria-hidden="true" />
             Retry
           </button>
         </div>
       )}
 
-      {/* 2. Polished KPI Grid */}
-      <section className="min-dash-stats" aria-label="Career statistics">
-        {statItems.map((stat) => {
+      {/* Row 2: Staggered KPI Bento Strip */}
+      <section className="bento-kpi-grid" aria-label="Career statistics">
+        {kpiCards.map((stat, idx) => {
           const IconComponent = stat.icon;
           return (
-            <Link key={stat.label} to={stat.to} className="min-dash-stat">
-              <div className="min-dash-stat-top">
-                <p>{stat.label}</p>
-                <span className={`min-dash-stat-icon ${stat.tone}`} aria-hidden="true">
-                  <IconComponent size={16} />
-                </span>
-              </div>
-              <h2 className="min-dash-stat-value">{stat.value}</h2>
-              <div className="min-dash-stat-foot">
-                <span>{stat.meta}</span>
-                <ArrowUpRight size={14} className="min-dash-stat-arrow" aria-hidden="true" />
-              </div>
+            <Link
+              key={stat.label}
+              to={stat.to}
+              className="bento-kpi-link cm-stagger"
+              style={{ "--stagger-index": idx }}
+            >
+              <SpotlightCard interactive className="bento-kpi-card">
+                <div className="bento-kpi-top">
+                  <p>{stat.label}</p>
+                  <span
+                    className={`bento-kpi-icon ${stat.tone}`}
+                    aria-hidden="true"
+                  >
+                    <IconComponent size={16} />
+                  </span>
+                </div>
+                <div className="bento-kpi-value">
+                  {loading ? (
+                    "—"
+                  ) : (
+                    <AnimatedCounter
+                      value={stat.numericValue}
+                      suffix={stat.suffix}
+                    />
+                  )}
+                </div>
+                <div className="bento-kpi-foot">
+                  <span>{stat.meta}</span>
+                  <ArrowUpRight
+                    size={14}
+                    className="bento-kpi-arrow"
+                    aria-hidden="true"
+                  />
+                </div>
+              </SpotlightCard>
             </Link>
           );
         })}
       </section>
 
-      {/* 3. Next Step & Upcoming Deadlines Row */}
-      <section
-        className={`min-dash-focus-grid ${!hasSecondaryColumn ? "is-single" : ""}`}
-      >
-        {/* Next Step */}
-        <article className="min-dash-card min-dash-next-card">
+      {/* Row 3: Asymmetrical Focus (Next Step) + Live Analytics Chart */}
+      <section className="bento-focus-grid" aria-label="Next step and analytics">
+        <SpotlightCard className="bento-panel bento-next-panel">
           {loading ? (
-            <div className="min-dash-skeleton-block" aria-label="Loading next step">
-              <div className="min-dash-skeleton-line is-sm" />
-              <div className="min-dash-skeleton-line is-lg" />
-              <div className="min-dash-skeleton-line is-md" />
+            <div className="bento-skeleton" aria-label="Loading next step">
+              <div className="bento-skeleton-line is-sm" />
+              <div className="bento-skeleton-line is-lg" />
+              <div className="bento-skeleton-line is-md" />
             </div>
           ) : nextStep ? (
             <>
-              <div className="min-dash-card-head">
-                <div className="min-dash-card-eyebrow">
+              <div className="bento-panel-head">
+                <span className="bento-panel-eyebrow">
                   <Compass size={14} aria-hidden="true" />
-                  <span>{nextStep.eyebrow}</span>
-                </div>
+                  {nextStep.eyebrow}
+                </span>
               </div>
-              <h2>{nextStep.title}</h2>
-              <p>{nextStep.description}</p>
-              <div className="min-dash-next-actions">
-                <Link to={nextStep.to} className="min-dash-primary-link">
+              <h2 className="bento-next-title">{nextStep.title}</h2>
+              <p className="bento-next-desc">{nextStep.description}</p>
+              <div className="bento-next-actions">
+                <Link to={nextStep.to} className="bento-primary-cta">
                   {nextStep.cta}
                   <ArrowRight size={15} aria-hidden="true" />
                 </Link>
               </div>
             </>
           ) : (
-            <div className="min-dash-done-state">
+            <div className="bento-done-state">
               <CheckCircle2 size={20} aria-hidden="true" />
-              <p>Use the sidebar to continue working on your career modules.</p>
+              <p>Use the sidebar or press ⌘K to jump to any module.</p>
             </div>
           )}
-        </article>
+        </SpotlightCard>
 
-        {/* Upcoming Deadlines — ONLY shown when valid upcoming reminders exist */}
-        {hasSecondaryColumn && (
-          <aside
-            className="min-dash-card min-dash-reminders-card"
-            aria-label="Upcoming deadlines"
-          >
-            <div className="min-dash-card-head">
-              <div className="min-dash-card-eyebrow">
-                <CalendarClock size={14} aria-hidden="true" />
-                <span>UPCOMING DEADLINES</span>
-              </div>
-              <Link to="/notifications" className="min-dash-subtle-link">
-                All reminders
-              </Link>
-            </div>
-
-            <ul className="min-dash-reminder-list">
-              {upcomingReminders.map((item) => {
-                const urgencyClass =
-                  item.daysLeft <= 3
-                    ? "is-urgent"
-                    : item.daysLeft <= 14
-                    ? "is-soon"
-                    : "is-normal";
-                return (
-                  <li key={item.id}>
-                    <Link to={item.to} className="min-dash-reminder-item">
-                      <div className={`min-dash-reminder-days ${urgencyClass}`}>
-                        <strong>{item.daysLeft === 0 ? "Today" : item.daysLeft}</strong>
-                        <span>
-                          {item.daysLeft === 0
-                            ? "due"
-                            : item.daysLeft === 1
-                            ? "day"
-                            : "days"}
-                        </span>
-                      </div>
-                      <div className="min-dash-reminder-info">
-                        <strong>{item.title}</strong>
-                        <span>
-                          {item.subtitle} · {formatDisplayDate(item.dateIso)}
-                        </span>
-                      </div>
-                      <ArrowUpRight
-                        size={14}
-                        className="min-dash-row-arrow"
-                        aria-hidden="true"
-                      />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </aside>
-        )}
-      </section>
-
-      {/* 4. Recent Activity — rendered ONLY when real timestamped activity exists */}
-      {recentActivity.length > 0 && (
-        <section className="min-dash-card min-dash-activity-card" aria-label="Recent activity">
-          <div className="min-dash-card-head">
-            <div className="min-dash-card-eyebrow">
-              <Activity size={14} aria-hidden="true" />
-              <span>RECENT ACTIVITY</span>
-            </div>
-            <Link to="/applications" className="min-dash-subtle-link">
-              View tracker
+        <SpotlightCard className="bento-panel bento-chart-panel">
+          <div className="bento-panel-head">
+            <span className="bento-panel-eyebrow">
+              <BarChart3 size={14} aria-hidden="true" />
+              {analyticsChart.eyebrow}
+            </span>
+            <Link to={analyticsChart.linkTo} className="bento-subtle-link">
+              {analyticsChart.linkLabel}
             </Link>
           </div>
+          {loading ? (
+            <div className="bento-skeleton" aria-label="Loading chart">
+              <div className="bento-skeleton-line is-lg" />
+              <div className="bento-skeleton-line is-md" />
+              <div className="bento-skeleton-line is-sm" />
+            </div>
+          ) : (
+            <InteractiveBarChart
+              data={analyticsChart.data}
+              orientation="horizontal"
+              emptyText={analyticsChart.emptyText}
+            />
+          )}
+        </SpotlightCard>
+      </section>
 
-          <ul className="min-dash-activity-grid">
-            {recentActivity.map((item) => {
-              const IconComponent = item.icon;
-              return (
-                <li key={item.id}>
-                  <Link to={item.to} className="min-dash-activity-item">
-                    <span
-                      className={`min-dash-activity-icon ${item.tone}`}
-                      aria-hidden="true"
-                    >
-                      <IconComponent size={15} />
-                    </span>
-                    <div className="min-dash-activity-body">
-                      <strong>{item.title}</strong>
-                      <span>{item.meta}</span>
-                    </div>
-                    <time className="min-dash-activity-time" dateTime={item.timestamp}>
-                      {formatRelativeTimestamp(item.timestamp)}
-                    </time>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+      {/* Row 4: Upcoming Deadlines & Recent Activity Timeline */}
+      {(hasDeadlines || hasActivity) && (
+        <RevealSection
+          className={`bento-bottom-grid ${
+            hasDeadlines && hasActivity ? "" : "is-single"
+          }`.trim()}
+        >
+          {hasDeadlines && (
+            <SpotlightCard
+              as="aside"
+              className="bento-panel"
+              aria-label="Upcoming deadlines"
+            >
+              <div className="bento-panel-head">
+                <span className="bento-panel-eyebrow">
+                  <CalendarClock size={14} aria-hidden="true" />
+                  UPCOMING DEADLINES
+                </span>
+                <Link to="/notifications" className="bento-subtle-link">
+                  All reminders
+                </Link>
+              </div>
+
+              <ul className="bento-reminder-list">
+                {upcomingReminders.map((item) => {
+                  const urgencyClass =
+                    item.daysLeft <= 3
+                      ? "is-urgent"
+                      : item.daysLeft <= 14
+                        ? "is-soon"
+                        : "is-normal";
+                  return (
+                    <li key={item.id}>
+                      <Link to={item.to} className="bento-reminder-item">
+                        <div className={`bento-reminder-days ${urgencyClass}`}>
+                          <strong>
+                            {item.daysLeft === 0 ? "Today" : item.daysLeft}
+                          </strong>
+                          <span>
+                            {item.daysLeft === 0
+                              ? "due"
+                              : item.daysLeft === 1
+                                ? "day"
+                                : "days"}
+                          </span>
+                        </div>
+                        <div className="bento-reminder-info">
+                          <strong>{item.title}</strong>
+                          <span>
+                            {item.subtitle} · {formatDisplayDate(item.dateIso)}
+                          </span>
+                        </div>
+                        <ArrowUpRight
+                          size={14}
+                          className="bento-row-arrow"
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </SpotlightCard>
+          )}
+
+          {hasActivity && (
+            <SpotlightCard
+              as="section"
+              className="bento-panel"
+              aria-label="Recent activity"
+            >
+              <div className="bento-panel-head">
+                <span className="bento-panel-eyebrow">
+                  <Activity size={14} aria-hidden="true" />
+                  RECENT ACTIVITY
+                </span>
+                <Link to="/applications" className="bento-subtle-link">
+                  View tracker
+                </Link>
+              </div>
+
+              <ol className="bento-timeline">
+                {recentActivity.map((item) => {
+                  const IconComponent = item.icon;
+                  return (
+                    <li key={item.id} className="bento-timeline-node">
+                      <Link to={item.to} className="bento-timeline-item">
+                        <span
+                          className={`bento-timeline-icon ${item.tone}`}
+                          aria-hidden="true"
+                        >
+                          <IconComponent size={14} />
+                        </span>
+                        <div className="bento-timeline-body">
+                          <strong>{item.title}</strong>
+                          <span>{item.meta}</span>
+                        </div>
+                        <time
+                          className="bento-timeline-time"
+                          dateTime={item.timestamp}
+                        >
+                          {formatRelativeTimestamp(item.timestamp)}
+                        </time>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            </SpotlightCard>
+          )}
+        </RevealSection>
       )}
+
+      {/* Row 5: Capabilities Showcase */}
+      <RevealSection delay={60}>
+        <CapabilitiesSection />
+      </RevealSection>
     </div>
   );
 }

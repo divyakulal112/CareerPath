@@ -8,6 +8,8 @@ import {
   EyeOff,
   GraduationCap,
   Loader2,
+  Lock,
+  Mail,
   ShieldCheck,
 } from "lucide-react";
 import AuthShowcasePanel from "../components/auth/AuthShowcasePanel";
@@ -129,49 +131,67 @@ export default function Login() {
   }
 
   return (
-    <main className="auth-shell">
-      <div className="auth-split-card">
-        <AuthShowcasePanel
-          eyebrow="AI-POWERED CAREER GUIDANCE"
-          heading="Your Career Journey Starts Here."
-          description="Discover your strengths, track your skills, and build an actionable roadmap tailored to your ambitions with CareerMind."
-        />
+    <main className="auth-viewport">
+      <AuthShowcasePanel
+        eyebrow="AI CAREER WORKSPACE"
+        headingLead="Navigate your career with"
+        headingAccent="clarity."
+        description="Discover your strengths, track technical skills, and accelerate placement readiness in one intelligent workspace."
+      />
 
-        <section className="auth-form-panel" aria-label="Sign in form">
-          <div className="auth-card">
-            <div className="auth-card-header">
-              <h2>Welcome Back!</h2>
-              <p>Sign in to continue building your CareerMind workspace.</p>
+      <section className="auth-form-stage" aria-label="Sign in form">
+        {/* Compact Brand Header for Mobile / Tablet */}
+        <div className="auth-mobile-brand">
+          <span className="auth-logo-mark" aria-hidden="true">
+            CM
+          </span>
+          <span className="auth-logo-text">
+            Career<span>Mind.</span>
+          </span>
+        </div>
+
+        <div className="auth-glass-card auth-card-enter">
+          <div className="auth-card-header auth-enter-item" style={{ "--enter-delay": "90ms" }}>
+            <span className="auth-card-kicker">SIGN IN</span>
+            <h2>Welcome back</h2>
+            <p>Enter your credentials to access your CareerMind workspace.</p>
+          </div>
+
+          <div className="auth-role-section auth-enter-item" style={{ "--enter-delay": "150ms" }}>
+            <span className="auth-role-label">Workspace role</span>
+            <div
+              className={`role-segmented ${role === "admin" ? "is-admin" : ""}`.trim()}
+              role="group"
+              aria-label="Account role"
+            >
+              <span className="role-segmented-slider" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() => setRole("student")}
+                className={`role-option-btn ${role === "student" ? "active" : ""}`}
+                aria-pressed={role === "student"}
+              >
+                <GraduationCap size={15} className="role-option-icon" aria-hidden="true" />
+                Student
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setRole("admin")}
+                className={`role-option-btn ${role === "admin" ? "active" : ""}`}
+                aria-pressed={role === "admin"}
+              >
+                <ShieldCheck size={15} className="role-option-icon" aria-hidden="true" />
+                Administrator
+              </button>
             </div>
+          </div>
 
-            <div className="auth-role-section">
-              <span className="auth-role-label">Sign in as</span>
-              <div className="role-options" role="group" aria-label="Account role">
-                <button
-                  type="button"
-                  onClick={() => setRole("student")}
-                  className={`role-option-btn ${role === "student" ? "active" : ""}`}
-                  aria-pressed={role === "student"}
-                >
-                  <GraduationCap size={16} className="role-option-icon" aria-hidden="true" />
-                  Student
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setRole("admin")}
-                  className={`role-option-btn ${role === "admin" ? "active" : ""}`}
-                  aria-pressed={role === "admin"}
-                >
-                  <ShieldCheck size={16} className="role-option-icon" aria-hidden="true" />
-                  Administrator
-                </button>
-              </div>
-            </div>
-
-            <form className="auth-form" onSubmit={handleLogin}>
-              <div className="auth-field">
-                <label htmlFor="loginEmail">Email Address</label>
+          <form className="auth-form" onSubmit={handleLogin}>
+            <div className="auth-field auth-enter-item" style={{ "--enter-delay": "210ms" }}>
+              <label htmlFor="loginEmail">Email Address</label>
+              <div className="auth-input-wrap has-leading">
+                <Mail size={15} className="auth-input-icon" aria-hidden="true" />
                 <input
                   id="loginEmail"
                   type="email"
@@ -183,96 +203,102 @@ export default function Login() {
                   required
                 />
               </div>
+            </div>
 
-              <div className="auth-field">
-                <label htmlFor="loginPassword">Password</label>
-                <div className="auth-input-wrap">
-                  <input
-                    id="loginPassword"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    placeholder="Enter your password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={loading}
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="auth-password-toggle"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    title={showPassword ? "Hide password" : "Show password"}
-                  >
-                    {showPassword ? (
-                      <EyeOff size={16} aria-hidden="true" />
-                    ) : (
-                      <Eye size={16} aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <div className="auth-options-row">
-                <label className="auth-checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    disabled={loading}
-                  />
-                  <span>Remember me</span>
-                </label>
-
+            <div className="auth-field auth-enter-item" style={{ "--enter-delay": "270ms" }}>
+              <label htmlFor="loginPassword">Password</label>
+              <div className="auth-input-wrap has-leading has-trailing">
+                <Lock size={15} className="auth-input-icon" aria-hidden="true" />
+                <input
+                  id="loginPassword"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={loading}
+                  required
+                />
                 <button
                   type="button"
-                  className="auth-text-action"
-                  onClick={handleForgotPassword}
-                  disabled={loading}
+                  className="auth-password-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  title={showPassword ? "Hide password" : "Show password"}
                 >
-                  Forgot password?
+                  <span
+                    key={showPassword ? "visible" : "hidden"}
+                    className="auth-toggle-icon-anim"
+                  >
+                    {showPassword ? (
+                      <EyeOff size={15} aria-hidden="true" />
+                    ) : (
+                      <Eye size={15} aria-hidden="true" />
+                    )}
+                  </span>
                 </button>
               </div>
+            </div>
 
-              {error && (
-                <p className="auth-feedback auth-error" role="alert">
-                  <AlertCircle size={15} aria-hidden="true" />
-                  <span>{error}</span>
-                </p>
-              )}
-
-              {infoMessage && (
-                <p className="auth-feedback auth-info" role="status">
-                  <CheckCircle2 size={15} aria-hidden="true" />
-                  <span>{infoMessage}</span>
-                </p>
-              )}
+            <div className="auth-options-row auth-enter-item" style={{ "--enter-delay": "330ms" }}>
+              <label className="auth-checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  disabled={loading}
+                />
+                <span>Remember me</span>
+              </label>
 
               <button
-                type="submit"
-                className="auth-submit-btn"
+                type="button"
+                className="auth-text-action"
+                onClick={handleForgotPassword}
                 disabled={loading}
               >
-                {loading ? (
-                  <>
-                    <Loader2 size={16} className="auth-spin" aria-hidden="true" />
-                    Signing in...
-                  </>
-                ) : (
-                  <>
-                    Login
-                    <ArrowRight size={15} aria-hidden="true" />
-                  </>
-                )}
+                Forgot password?
               </button>
-            </form>
+            </div>
 
-            <p className="auth-footer-link">
-              New student? <Link to="/signup">Create an account</Link>
-            </p>
-          </div>
-        </section>
-      </div>
+            {error && (
+              <p className="auth-feedback auth-error cm-pop-enter" role="alert">
+                <AlertCircle size={15} aria-hidden="true" />
+                <span>{error}</span>
+              </p>
+            )}
+
+            {infoMessage && (
+              <p className="auth-feedback auth-info cm-pop-enter" role="status">
+                <CheckCircle2 size={15} aria-hidden="true" />
+                <span>{infoMessage}</span>
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="auth-submit-btn"
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <Loader2 size={16} className="auth-spin" aria-hidden="true" />
+                  Signing in...
+                </>
+              ) : (
+                <>
+                  <span>Sign in</span>
+                  <ArrowRight size={15} className="auth-btn-arrow" aria-hidden="true" />
+                </>
+              )}
+            </button>
+          </form>
+
+          <p className="auth-footer-link">
+            New student? <Link to="/signup">Create an account</Link>
+          </p>
+        </div>
+      </section>
     </main>
   );
 }

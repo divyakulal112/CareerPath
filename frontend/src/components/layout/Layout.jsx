@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { STUDENT_NAV_SECTIONS } from "../../config/studentNavigation";
+import { PageTransition } from "../ui";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
@@ -17,6 +18,10 @@ function Layout({ sections = STUDENT_NAV_SECTIONS }) {
 
   function closeSidebar() {
     setSidebarOpen(false);
+  }
+
+  function toggleSidebarCollapse() {
+    setSidebarCollapsed((prev) => !prev);
   }
 
   useEffect(() => {
@@ -42,12 +47,12 @@ function Layout({ sections = STUDENT_NAV_SECTIONS }) {
         isOpen={sidebarOpen}
         isCollapsed={sidebarCollapsed}
         onClose={closeSidebar}
-        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+        onToggleCollapse={toggleSidebarCollapse}
       />
 
       {sidebarOpen && (
         <div
-          className="sidebar-backdrop"
+          className="sidebar-backdrop cm-modal-backdrop-anim"
           onClick={closeSidebar}
           aria-hidden="true"
         />
@@ -59,8 +64,12 @@ function Layout({ sections = STUDENT_NAV_SECTIONS }) {
           sidebarId="student-sidebar"
           isMenuOpen={sidebarOpen}
           onMenuToggle={() => setSidebarOpen((prev) => !prev)}
+          isSidebarCollapsed={sidebarCollapsed}
+          onToggleSidebarCollapse={toggleSidebarCollapse}
         />
-        <Outlet />
+        <PageTransition>
+          <Outlet />
+        </PageTransition>
       </main>
     </div>
   );

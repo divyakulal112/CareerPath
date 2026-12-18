@@ -15,6 +15,11 @@ import {
   Trophy,
   UserCheck,
 } from "lucide-react";
+import {
+  AnimatedCounter,
+  ProgressRing,
+  SpotlightCard,
+} from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { getMyAchievements } from "../services/api";
 import "../styles/achievements.css";
@@ -222,52 +227,57 @@ function Achievements() {
 
       {/* Summary Cards */}
       <section className="ach-summary-grid" aria-label="Achievement summary">
-        <div className="ach-summary-card">
+        <SpotlightCard interactive className="ach-summary-card cm-stagger" style={{ "--stagger-index": 0 }}>
           <span className="ach-summary-icon is-lavender" aria-hidden="true">
             <Trophy size={19} />
           </span>
           <div>
             <p>Unlocked</p>
-            <h2>{loading ? "…" : summary.unlocked_count}</h2>
+            <h2>
+              {loading ? "…" : <AnimatedCounter value={summary.unlocked_count} />}
+            </h2>
             <small>Milestones achieved</small>
           </div>
-        </div>
+        </SpotlightCard>
 
-        <div className="ach-summary-card">
+        <SpotlightCard interactive className="ach-summary-card cm-stagger" style={{ "--stagger-index": 1 }}>
           <span className="ach-summary-icon is-blue" aria-hidden="true">
             <Award size={19} />
           </span>
           <div>
             <p>Total Available</p>
-            <h2>{loading ? "…" : summary.total_count}</h2>
+            <h2>
+              {loading ? "…" : <AnimatedCounter value={summary.total_count} />}
+            </h2>
             <small>{loading ? "Loading..." : `${summary.in_progress_count} in progress`}</small>
           </div>
-        </div>
+        </SpotlightCard>
 
-        <div className="ach-summary-card ach-summary-progress">
-          <div className="ach-summary-progress-top">
-            <p>Overall Progress</p>
-            <strong>{loading ? "…" : `${summary.completion_percent}%`}</strong>
-          </div>
-          <div
-            className="ach-progress-track ach-progress-track-lg"
-            role="progressbar"
-            aria-label="Overall achievements completion"
-            aria-valuenow={loading ? 0 : summary.completion_percent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <div
-              className="ach-progress-fill"
-              style={{ width: `${loading ? 0 : summary.completion_percent}%` }}
+        <SpotlightCard interactive className="ach-summary-card ach-summary-progress cm-stagger" style={{ "--stagger-index": 2 }}>
+          <div className="ach-ring-row">
+            <ProgressRing
+              value={summary.completion_percent}
+              loading={loading}
+              size={66}
+              strokeWidth={6}
+              tone="amber"
+              ariaLabel={`Overall achievements completion ${summary.completion_percent} percent`}
             />
+            <div className="ach-ring-meta">
+              <div className="ach-summary-progress-top">
+                <p>Overall Progress</p>
+                <strong>
+                  {loading ? "…" : <AnimatedCounter value={summary.completion_percent} suffix="%" />}
+                </strong>
+              </div>
+              <small>
+                {loading
+                  ? "Calculating milestones from your activity..."
+                  : `${summary.unlocked_count} of ${summary.total_count} milestones completed`}
+              </small>
+            </div>
           </div>
-          <small>
-            {loading
-              ? "Calculating milestones from your activity..."
-              : `${summary.unlocked_count} of ${summary.total_count} milestones completed`}
-          </small>
-        </div>
+        </SpotlightCard>
       </section>
 
       {/* Category Filters */}

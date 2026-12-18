@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import WelcomeBanner from "../components/dashboard/WelcomeBanner";
 import StatsCards from "../components/dashboard/StatsCards";
+import { InteractiveBarChart, RevealSection, SpotlightCard } from "../components/ui";
 import SkillForm from "../components/skills/SkillForm";
 import SkillControls from "../components/skills/SkillControls";
 import SkillCard from "../components/skills/SkillCard";
@@ -266,6 +267,42 @@ function Skills() {
         stats={summaryStats}
         gridClassName="stats-grid-4"
       />
+
+      {!isLoading && skills.length > 0 && (
+        <RevealSection>
+          <SpotlightCard className="cm-inline-analytics-card">
+            <div className="cm-inline-analytics-head">
+              <div>
+                <p className="eyebrow">PROFICIENCY BREAKDOWN</p>
+                <h3>Skills Distribution</h3>
+              </div>
+              <span className="cm-inline-analytics-count">
+                {skills.length} total
+              </span>
+            </div>
+            <InteractiveBarChart
+              orientation="horizontal"
+              data={[
+                {
+                  label: "Advanced",
+                  value: skills.filter((s) => s.proficiency === "Advanced").length,
+                  tone: "amber",
+                },
+                {
+                  label: "Intermediate",
+                  value: skills.filter((s) => s.proficiency === "Intermediate").length,
+                  tone: "blue",
+                },
+                {
+                  label: "Beginner",
+                  value: skills.filter((s) => s.proficiency === "Beginner").length,
+                  tone: "emerald",
+                },
+              ].filter((d) => d.value > 0)}
+            />
+          </SpotlightCard>
+        </RevealSection>
+      )}
 
       {statusMessage && (
         <div

@@ -2,59 +2,62 @@
   color-scheme: dark;
 
   /* ========================================================================
-     CareerMind Dark Premium SaaS Design Tokens (Linear / Vercel inspired)
+     CareerMind Obsidian & Satin Amber Design System (Geist + JetBrains Mono)
      ======================================================================== */
 
-  /* Surfaces (layered obsidian charcoal) */
-  --bg-canvas: #09090b;
-  --bg-sidebar: #0d0d11;
-  --bg-surface: #111116;
-  --bg-elevated: #17171f;
-  --bg-subtle: #14141b;
-  --bg-muted: #1e1e28;
-  --bg-input: #0d0d12;
-  --bg-topbar: rgba(9, 9, 11, 0.8);
+  /* Layered Near-Black & Charcoal Surfaces */
+  --bg-canvas: #060608;
+  --bg-sidebar: #0a0a0d;
+  --bg-surface: #0f0f14;
+  --bg-glass: rgba(255, 255, 255, 0.025);
+  --bg-elevated: #15151c;
+  --bg-subtle: #121218;
+  --bg-muted: #1c1c26;
+  --bg-input: #0a0a0e;
+  --bg-topbar: rgba(6, 6, 8, 0.82);
 
-  /* Primary Indigo/Violet Accent (aliased to --accent-lavender for seamless compatibility) */
-  --accent-primary: #7c6cf6;
-  --accent-primary-hover: #8f80ff;
-  --accent-primary-active: #6b5be6;
-  --accent-primary-ink: #c7befd;
-  --accent-primary-soft: rgba(124, 108, 246, 0.14);
-  --accent-primary-border: rgba(124, 108, 246, 0.34);
-  --accent-primary-glow: 0 0 0 1px rgba(124, 108, 246, 0.38), 0 8px 24px -6px rgba(124, 108, 246, 0.32);
+  /* Subtle Satin Amber/Gold Accent (aliased to --accent-lavender for full compatibility) */
+  --accent-primary: #e09324;
+  --accent-primary-hover: #eda235;
+  --accent-primary-active: #c87f16;
+  --accent-primary-on: #09090b;
+  --accent-primary-ink: #f6c978;
+  --accent-primary-soft: rgba(224, 147, 36, 0.11);
+  --accent-primary-border: rgba(224, 147, 36, 0.28);
+  --accent-primary-glow: 0 0 0 1px rgba(224, 147, 36, 0.34), 0 8px 20px -8px rgba(224, 147, 36, 0.32);
 
   --accent-lavender: var(--accent-primary);
   --accent-lavender-hover: var(--accent-primary-hover);
   --accent-lavender-ink: var(--accent-primary-ink);
   --accent-lavender-soft: var(--accent-primary-soft);
 
-  /* Secondary Cool Blue Accent */
-  --accent-blue: #60a5fa;
-  --accent-blue-ink: #93c5fd;
-  --accent-blue-soft: rgba(96, 165, 250, 0.12);
+  /* Restrained Slate-Blue Secondary Accent */
+  --accent-blue: #6b9ce8;
+  --accent-blue-ink: #9cc2f7;
+  --accent-blue-soft: rgba(107, 156, 232, 0.11);
 
   /* Typography Ink Hierarchy */
-  --text-primary: #f4f4f6;
-  --text-secondary: #a1a1b0;
-  --text-muted: #6e6e80;
+  --text-primary: #f3f3f5;
+  --text-secondary: #9c9cab;
+  --text-muted: #686878;
 
-  /* Subtle Hairline Borders */
-  --border-subtle: rgba(255, 255, 255, 0.08);
+  /* Soft Hairline Borders */
+  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-top-highlight: rgba(255, 255, 255, 0.13);
   --border-strong: rgba(255, 255, 255, 0.14);
   --border-hover: rgba(255, 255, 255, 0.2);
 
   /* Semantic Status Tokens */
-  --status-success-bg: rgba(16, 185, 129, 0.12);
-  --status-success-border: rgba(52, 211, 153, 0.28);
+  --status-success-bg: rgba(16, 185, 129, 0.11);
+  --status-success-border: rgba(52, 211, 153, 0.26);
   --status-success-ink: #6ee7b7;
 
   --status-warning-bg: rgba(245, 158, 11, 0.12);
   --status-warning-border: rgba(251, 191, 36, 0.28);
   --status-warning-ink: #fcd34d;
 
-  --status-danger-bg: rgba(244, 63, 94, 0.12);
-  --status-danger-border: rgba(251, 113, 133, 0.28);
+  --status-danger-bg: rgba(244, 63, 94, 0.11);
+  --status-danger-border: rgba(251, 113, 133, 0.26);
   --status-danger-ink: #fda4af;
 
   /* Spacing Scale */
@@ -72,11 +75,11 @@
   --sidebar-collapsed-width: 72px;
   --topbar-height: 60px;
 
-  /* Restrained Dark Elevation & Focus */
-  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.42);
-  --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.6);
-  --shadow-focus: 0 0 0 3px rgba(124, 108, 246, 0.26);
+  /* Restrained Elevation & Focus */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 6px 20px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 18px 44px rgba(0, 0, 0, 0.65);
+  --shadow-focus: 0 0 0 3px rgba(224, 147, 36, 0.22);
 
   /* Radii */
   --radius-sm: 6px;
@@ -91,7 +94,8 @@
   --transition-base: 220ms var(--ease-out);
 
   /* Typography */
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-family: var(--font-sans);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -128,8 +132,8 @@ svg {
 
 /* Subtle Dark Scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -137,7 +141,7 @@ svg {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.11);
   border-radius: 999px;
 }
 

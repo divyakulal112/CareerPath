@@ -1,77 +1,11 @@
-/* Soft Editorial Administration Portal Styles */
-.admin-sidebar {
-  transition: width 0.2s ease, transform 0.25s ease;
-}
-
-.admin-sidebar.is-collapsed {
-  width: 74px;
-  padding: 24px 12px 20px;
-}
-
-.admin-sidebar-header {
-  gap: 8px;
-}
-
-.admin-brand-wrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.admin-portal-tag {
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--accent-blue-soft);
-  color: var(--accent-blue-ink);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.admin-collapse-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.admin-collapse-btn:hover {
-  background: var(--bg-subtle);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-}
-
-.admin-sidebar.is-collapsed .admin-sidebar-header {
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 0;
-  margin-bottom: 20px;
-}
-
-.admin-sidebar.is-collapsed .admin-nav-item {
-  justify-content: center;
-  padding: 10px;
-}
-
-.admin-sidebar.is-collapsed .admin-nav-item.active::before {
-  left: -12px;
-}
-
-/* Admin Page Container */
+/* Obsidian & Amber Administration Portal Styles */
 .admin-page {
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 1120px;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
 }
 
 .admin-page-header h1,
@@ -633,7 +567,12 @@
 .admin-kpi-skeleton {
   height: 92px;
   border-radius: var(--radius-card);
-  background: linear-gradient(90deg, #f3f1ec 25%, #eae7e0 50%, #f3f1ec 75%);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
   background-size: 200% 100%;
   animation: adminShimmer 1.4s infinite;
 }
@@ -641,7 +580,12 @@
 .admin-panel-skeleton {
   height: 140px;
   border-radius: var(--radius-control);
-  background: linear-gradient(90deg, #f3f1ec 25%, #eae7e0 50%, #f3f1ec 75%);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
   background-size: 200% 100%;
   animation: adminShimmer 1.4s infinite;
 }
@@ -885,7 +829,12 @@
 .admin-row-skeleton {
   height: 52px;
   border-radius: var(--radius-control);
-  background: linear-gradient(90deg, #f3f1ec 25%, #eae7e0 50%, #f3f1ec 75%);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
   background-size: 200% 100%;
   animation: adminShimmer 1.4s infinite;
 }
@@ -1288,7 +1237,7 @@
   flex: 1;
   overflow: auto;
   padding: 24px;
-  background: #f1efe9;
+  background: var(--bg-canvas);
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -1329,7 +1278,12 @@
   width: min(620px, 100%);
   height: 520px;
   border-radius: var(--radius-control);
-  background: linear-gradient(90deg, #e9e6de 25%, #e0ddd4 50%, #e9e6de 75%);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
   background-size: 200% 100%;
   animation: adminShimmer 1.4s infinite;
   display: grid;
@@ -1535,8 +1489,8 @@
 }
 
 .admin-status-badge.is-open {
-  background: #e6f4ec;
-  color: #1f6b45;
+  background: var(--status-success-bg);
+  color: var(--status-success-ink);
 }
 
 .admin-status-badge.is-closed {
@@ -1560,20 +1514,20 @@
 }
 
 .admin-elig-badge.is-eligible {
-  background: #e6f4ec;
-  color: #1f6b45;
+  background: var(--status-success-bg);
+  color: var(--status-success-ink);
 }
 
 .admin-elig-badge.is-ineligible {
-  background: #fdf0e6;
-  color: #9a4a12;
+  background: var(--status-warning-bg);
+  color: var(--status-warning-ink);
 }
 
 .admin-unmet-list {
   margin: 0;
   padding-left: 18px;
   font-size: 12.5px;
-  color: #8a4312;
+  color: var(--status-warning-ink);
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -1663,7 +1617,8 @@
   position: fixed;
   inset: 0;
   z-index: 70;
-  background: rgba(25, 25, 38, 0.42);
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1777,8 +1732,8 @@
 
 /* Training Event status badges & attendance toggles */
 .admin-status-badge.is-published {
-  background: #e6f4ec;
-  color: #1f6b45;
+  background: var(--status-success-bg);
+  color: var(--status-success-ink);
 }
 
 .admin-status-badge.is-draft {
@@ -1792,13 +1747,185 @@
 }
 
 .admin-refresh-btn.is-selected-present {
-  background: #e6f4ec;
-  border-color: #b9e2c9;
-  color: #1f6b45;
+  background: var(--status-success-bg);
+  border-color: var(--status-success-border);
+  color: var(--status-success-ink);
 }
 
 .admin-refresh-btn.is-selected-absent {
   background: var(--status-danger-bg);
   border-color: var(--status-danger-border);
   color: var(--status-danger-ink);
+}
+
+/* ==========================================================================
+   Phase D: Admin Bento Command Center & Unified Modal/Table Motion Polish
+   ========================================================================== */
+.admin-bento-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr);
+  gap: 18px;
+}
+
+.admin-bento-hero .admin-hero {
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(224, 147, 36, 0.085) 0%,
+      transparent 52%
+    ),
+    var(--bg-surface);
+}
+
+.admin-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.admin-readiness-card {
+  padding: 22px 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.admin-readiness-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-readiness-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-readiness-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.admin-readiness-list strong {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-panel-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent-primary-ink);
+  margin-bottom: 4px;
+}
+
+.admin-kpi-icon.is-amber {
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-ink);
+}
+
+.admin-kpi-icon.is-emerald {
+  background: var(--status-success-bg);
+  color: var(--status-success-ink);
+}
+
+.admin-table-bar-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 120px;
+}
+
+.admin-table-bar-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-muted);
+  overflow: hidden;
+}
+
+.admin-table-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-primary), #f5b951);
+}
+
+.admin-table-bar-cell span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-offer-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--status-success-bg);
+  color: var(--status-success-ink);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* Smooth modal & drawer entrances across AdminStudents, AdminPlacements, AdminTrainingEvents */
+.admin-modal-overlay,
+.admin-drawer-overlay {
+  animation: cmBackdropFade 160ms var(--ease-out) both;
+}
+
+.admin-modal,
+.admin-pdf-modal {
+  animation: cmModalEnter 200ms var(--ease-out) both;
+  border-top-color: var(--border-top-highlight);
+}
+
+.admin-panel,
+.admin-filter-bar {
+  border-top-color: var(--border-top-highlight);
+}
+
+@media (max-width: 1080px) {
+  .admin-bento-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-readiness-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-modal-overlay,
+  .admin-drawer-overlay,
+  .admin-modal,
+  .admin-pdf-modal {
+    animation: none !important;
+  }
 }

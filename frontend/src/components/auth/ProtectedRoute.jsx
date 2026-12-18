@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { PageTransition } from "../ui";
 import { useAuth } from "../../context/AuthContext";
 import { getDashboardPathForRole } from "../../utils/authRoutes";
 
@@ -50,7 +51,11 @@ export function ProtectedRoute({ allowedRoles }) {
     return <Navigate to={getDashboardPathForRole(role)} replace />;
   }
 
-  return <Outlet />;
+  return (
+    <PageTransition>
+      <Outlet />
+    </PageTransition>
+  );
 }
 
 export function PublicOnlyRoute() {
@@ -64,7 +69,11 @@ export function PublicOnlyRoute() {
     return <Navigate to={getDashboardPathForRole(role)} replace />;
   }
 
-  return <Outlet />;
+  return (
+    <PageTransition>
+      <Outlet />
+    </PageTransition>
+  );
 }
 
 export function RoleHomeRedirect() {

@@ -638,7 +638,10 @@ export async function startResumeAnalysisJob(
     return result.data;
   } catch (err) {
     if (err?.name === "TimeoutError" || (err?.name === "AbortError" && !options.signal?.aborted)) {
-      throw new Error("PDF upload timed out. Please check your connection and try again.");
+      throw new Error(
+        "PDF upload timed out. Please check your connection and try again.",
+        { cause: err }
+      );
     }
     throw err;
   } finally {

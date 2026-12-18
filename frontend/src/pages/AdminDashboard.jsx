@@ -1,17 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  Activity,
   AlertCircle,
   ArrowRight,
   Award,
+  BarChart3,
   Briefcase,
   CheckCircle2,
+  GraduationCap,
   Mic,
   RefreshCw,
   ShieldCheck,
   UserCheck,
   Users,
 } from "lucide-react";
+import {
+  AnimatedCounter,
+  InteractiveBarChart,
+  ProgressRing,
+  RevealSection,
+  SpotlightCard,
+} from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { getAdminOverview, getAdminPlacements } from "../services/api";
 
@@ -73,16 +83,18 @@ export default function AdminDashboard() {
   const kpiCards = [
     {
       label: "Total Students",
-      value: loading ? "—" : String(overview?.total_students ?? 0),
+      numericValue: Number(overview?.total_students ?? 0),
+      suffix: "",
       meta: loading
         ? "Loading..."
         : `${overview?.profiles_completed ?? 0} complete profiles`,
       icon: Users,
-      tone: "is-lavender",
+      tone: "is-amber",
     },
     {
       label: "Active Students",
-      value: loading ? "—" : String(overview?.students_with_skills ?? 0),
+      numericValue: Number(overview?.students_with_skills ?? 0),
+      suffix: "",
       meta: loading
         ? "Loading..."
         : `${overview?.students_with_resumes ?? 0} with resumes`,
@@ -91,18 +103,18 @@ export default function AdminDashboard() {
     },
     {
       label: "Avg. Profile Completion",
-      value: loading
-        ? "—"
-        : `${overview?.average_profile_completion_pct ?? 0}%`,
+      numericValue: Number(overview?.average_profile_completion_pct ?? 0),
+      suffix: "%",
       meta: loading
         ? "Loading..."
         : `${overview?.overall_roadmap_progress_pct ?? 0}% roadmap progress`,
       icon: CheckCircle2,
-      tone: "is-lavender",
+      tone: "is-emerald",
     },
     {
       label: "Total Applications",
-      value: loading ? "—" : String(overview?.total_applications ?? 0),
+      numericValue: Number(overview?.total_applications ?? 0),
+      suffix: "",
       meta: loading
         ? "Loading..."
         : `${overview?.submitted_applications ?? 0} submitted`,
@@ -111,72 +123,155 @@ export default function AdminDashboard() {
     },
     {
       label: "Completed Interviews",
-      value: loading ? "—" : String(overview?.completed_mock_interviews ?? 0),
+      numericValue: Number(overview?.completed_mock_interviews ?? 0),
+      suffix: "",
       meta: loading
         ? "Loading..."
         : `${overview?.interviews_count ?? 0} in interview stage`,
       icon: Mic,
-      tone: "is-lavender",
+      tone: "is-amber",
     },
     {
       label: "Placement Offers",
-      value: loading ? "—" : String(overview?.offers_count ?? 0),
+      numericValue: Number(overview?.offers_count ?? 0),
+      suffix: "",
       meta: loading
         ? "Loading..."
         : `${overview?.total_achievements_unlocked ?? 0} milestones earned`,
       icon: Award,
-      tone: "is-blue",
+      tone: "is-emerald",
     },
   ];
 
   const funnel = placements?.funnel || null;
   const cohorts = Array.isArray(placements?.cohorts) ? placements.cohorts : [];
 
-  const funnelRows = funnel
-    ? [
-        { label: "Saved", count: funnel.saved },
-        { label: "Applied", count: funnel.applied },
-        { label: "Interview", count: funnel.interview },
-        { label: "Offer", count: funnel.offer },
-        { label: "Rejected", count: funnel.rejected },
-        { label: "Withdrawn", count: funnel.withdrawn },
-      ]
-    : [];
+  const funnelChartData = useMemo(() => {
+    if (!funnel || Number(funnel.total_applications || 0) === 0) return [];
+    return [
+      { label: "Saved", value: Number(funnel.saved || 0), tone: "neutral" },
+      { label: "Applied", value: Number(funnel.applied || 0), tone: "blue" },
+      { label: "Interview", value: Number(funnel.interview || 0), tone: "amber" },
+      { label: "Offer", value: Number(funnel.offer || 0), tone: "emerald" },
+      { label: "Rejected", value: Number(funnel.rejected || 0), tone: "rose" },
+      { label: "Withdrawn", value: Number(funnel.withdrawn || 0), tone: "neutral" },
+    ].filter((item) => item.value > 0);
+  }, [funnel]);
+
+  const engagementChartData = useMemo(() => {
+    if (!overview || Number(overview.total_students || 0) === 0) return [];
+    return [
+      {
+        label: "Profiles",
+        value: Number(overview.profiles_completed || 0),
+        tone: "amber",
+        hint: `${overview.profiles_completed || 0} completed student profiles`,
+      },
+      {
+        label: "Skills",
+        value: Number(overview.students_with_skills || 0),
+        tone: "blue",
+        hint: `${overview.students_with_skills || 0} students with tracked skills`,
+      },
+      {
+        label: "Resumes",
+        value: Number(overview.students_with_resumes || 0),
+        tone: "emerald",
+        hint: `${overview.students_with_resumes || 0} students with saved resumes`,
+      },
+      {
+        label: "Interviews",
+        value: Number(overview.completed_mock_interviews || 0),
+        tone: "amber",
+        hint: `${overview.completed_mock_interviews || 0} completed mock interviews`,
+      },
+      {
+        label: "Offers",
+        value: Number(overview.offers_count || 0),
+        tone: "emerald",
+        hint: `${overview.offers_count || 0} placement offers recorded`,
+      },
+    ];
+  }, [overview]);
+
+  const avgProfilePct = overview?.average_profile_completion_pct ?? null;
+  const roadmapPct = overview?.overall_roadmap_progress_pct ?? null;
 
   return (
     <div className="admin-page">
-      {/* Header */}
-      <section className="admin-hero">
-        <div className="admin-hero-text">
-          <p className="eyebrow">COLLEGE ADMINISTRATOR PORTAL</p>
-          <h1>Administration Dashboard</h1>
-          <p className="admin-page-subtitle">
-            {user?.email
-              ? `Signed in as ${user.email}. Live institutional readiness and placement metrics synced from CareerMind.`
-              : "Live institutional readiness and placement metrics synced from CareerMind."}
-          </p>
-        </div>
-
-        <div className="admin-hero-right">
-          <div className="admin-verified-card">
-            <span className="admin-verified-icon" aria-hidden="true">
-              <ShieldCheck size={17} />
-            </span>
-            <div>
-              <strong>Verified Administrator</strong>
-              <span>Live Supabase data</span>
+      {/* Row 1: Asymmetrical Bento Admin Hero */}
+      <section className="admin-bento-hero">
+        <SpotlightCard className="admin-hero">
+          <div className="admin-hero-text">
+            <p className="eyebrow">COLLEGE ADMINISTRATOR PORTAL</p>
+            <h1>Administration Dashboard</h1>
+            <p className="admin-page-subtitle">
+              {user?.email
+                ? `Signed in as ${user.email}. Live institutional readiness, placement funnels, and cohort metrics synced from CareerMind.`
+                : "Live institutional readiness, placement funnels, and cohort metrics synced from CareerMind."}
+            </p>
+            <div className="admin-hero-actions">
+              <div className="admin-verified-card">
+                <span className="admin-verified-icon" aria-hidden="true">
+                  <ShieldCheck size={16} />
+                </span>
+                <div>
+                  <strong>Verified Administrator</strong>
+                  <span>Live Supabase data</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="admin-refresh-btn"
+                onClick={() => setReloadNonce((n) => n + 1)}
+                disabled={loading}
+              >
+                <RefreshCw size={14} className={loading ? "admin-spin" : ""} />
+                Refresh
+              </button>
             </div>
           </div>
-          <button
-            type="button"
-            className="admin-refresh-btn"
-            onClick={() => setReloadNonce((n) => n + 1)}
-            disabled={loading}
-          >
-            <RefreshCw size={14} className={loading ? "admin-spin" : ""} />
-            Refresh
-          </button>
-        </div>
+        </SpotlightCard>
+
+        <SpotlightCard className="admin-readiness-card">
+          <ProgressRing
+            value={avgProfilePct ?? 0}
+            valueText={avgProfilePct === null ? "—" : null}
+            loading={loading}
+            size={108}
+            strokeWidth={8}
+            tone="amber"
+            label="AVG PROFILE"
+            ariaLabel={
+              avgProfilePct === null
+                ? "Average student profile completion unavailable"
+                : `Average student profile completion ${avgProfilePct} percent`
+            }
+          />
+          <div className="admin-readiness-meta">
+            <p className="eyebrow">INSTITUTION READINESS</p>
+            <ul className="admin-readiness-list">
+              <li>
+                <span>Roadmap Avg</span>
+                <strong>
+                  {loading || roadmapPct === null ? "—" : `${roadmapPct}%`}
+                </strong>
+              </li>
+              <li>
+                <span>Complete Profiles</span>
+                <strong>
+                  {loading ? "—" : `${overview?.profiles_completed ?? 0}`}
+                </strong>
+              </li>
+              <li>
+                <span>Active Resumes</span>
+                <strong>
+                  {loading ? "—" : `${overview?.students_with_resumes ?? 0}`}
+                </strong>
+              </li>
+            </ul>
+          </div>
+        </SpotlightCard>
       </section>
 
       {error && (
@@ -195,16 +290,24 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* 6 Essential Summary Cards */}
-      <section className="admin-kpi-grid" aria-label="Institutional summary metrics">
+      {/* Row 2: 6 Staggered KPI Cards with AnimatedCounter */}
+      <section
+        className="admin-kpi-grid"
+        aria-label="Institutional summary metrics"
+      >
         {loading
           ? [1, 2, 3, 4, 5, 6].map((idx) => (
               <div key={idx} className="admin-kpi-skeleton" />
             ))
-          : kpiCards.map((card) => {
+          : kpiCards.map((card, idx) => {
               const IconComponent = card.icon;
               return (
-                <article key={card.label} className="admin-kpi-card">
+                <SpotlightCard
+                  key={card.label}
+                  interactive
+                  className="admin-kpi-card cm-stagger"
+                  style={{ "--stagger-index": idx }}
+                >
                   <span
                     className={`admin-kpi-icon ${card.tone}`}
                     aria-hidden="true"
@@ -213,20 +316,28 @@ export default function AdminDashboard() {
                   </span>
                   <div className="admin-kpi-body">
                     <p>{card.label}</p>
-                    <h2>{card.value}</h2>
+                    <h2>
+                      <AnimatedCounter
+                        value={card.numericValue}
+                        suffix={card.suffix}
+                      />
+                    </h2>
                     <span>{card.meta}</span>
                   </div>
-                </article>
+                </SpotlightCard>
               );
             })}
       </section>
 
-      {/* Placement Status Summary & Cohort Overview */}
+      {/* Row 3: Interactive Placement Funnel + Student Activity Visualization */}
       <section className="admin-data-grid">
-        {/* Placement Status Summary */}
-        <article className="admin-panel">
+        <SpotlightCard as="article" className="admin-panel">
           <div className="admin-panel-head">
             <div>
+              <span className="admin-panel-eyebrow">
+                <BarChart3 size={13} aria-hidden="true" />
+                PLACEMENT FUNNEL
+              </span>
               <h2>Placement Status Summary</h2>
               <p>
                 {funnel
@@ -246,31 +357,58 @@ export default function AdminDashboard() {
 
           {loading ? (
             <div className="admin-panel-skeleton" />
-          ) : !funnel || funnel.total_applications === 0 ? (
-            <div className="admin-inline-empty">
-              No student applications have been tracked yet.
-            </div>
           ) : (
-            <div className="admin-funnel-grid">
-              {funnelRows.map((row) => (
-                <div key={row.label} className="admin-funnel-cell">
-                  <span>{row.label}</span>
-                  <strong>{row.count}</strong>
-                </div>
-              ))}
-            </div>
+            <InteractiveBarChart
+              data={funnelChartData}
+              orientation="horizontal"
+              emptyText="No student applications have been tracked yet."
+            />
           )}
-        </article>
+        </SpotlightCard>
 
-        {/* Cohort Overview */}
-        <article className="admin-panel">
+        <SpotlightCard as="article" className="admin-panel">
           <div className="admin-panel-head">
             <div>
+              <span className="admin-panel-eyebrow">
+                <Activity size={13} aria-hidden="true" />
+                STUDENT ENGAGEMENT
+              </span>
+              <h2>Institutional Activity</h2>
+              <p>Active adoption across profiles, skills, resumes, and interviews</p>
+            </div>
+            <Link to="/admin/students" className="admin-panel-link">
+              Student Directory
+              <ArrowRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+
+          {loading ? (
+            <div className="admin-panel-skeleton" />
+          ) : (
+            <InteractiveBarChart
+              data={engagementChartData}
+              orientation="vertical"
+              height={165}
+              emptyText="No student activity recorded yet."
+            />
+          )}
+        </SpotlightCard>
+      </section>
+
+      {/* Row 4: Cohort Readiness Table */}
+      <RevealSection>
+        <SpotlightCard as="article" className="admin-panel">
+          <div className="admin-panel-head">
+            <div>
+              <span className="admin-panel-eyebrow">
+                <GraduationCap size={13} aria-hidden="true" />
+                COHORT ANALYTICS
+              </span>
               <h2>Cohort Overview</h2>
               <p>Student readiness grouped by course and graduation year</p>
             </div>
             <Link to="/admin/students" className="admin-panel-link">
-              Student Management
+              Manage Students
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
@@ -304,17 +442,36 @@ export default function AdminDashboard() {
                       </td>
                       <td>{cohort.graduation_year ?? "—"}</td>
                       <td>{cohort.student_count}</td>
-                      <td>{cohort.avg_profile_completion_pct}%</td>
+                      <td>
+                        <div className="admin-table-bar-cell">
+                          <div className="admin-table-bar-track">
+                            <div
+                              className="admin-table-bar-fill"
+                              style={{
+                                width: `${Math.min(
+                                  100,
+                                  Number(cohort.avg_profile_completion_pct || 0)
+                                )}%`,
+                              }}
+                            />
+                          </div>
+                          <span>{cohort.avg_profile_completion_pct}%</span>
+                        </div>
+                      </td>
                       <td>{cohort.students_with_resume}</td>
-                      <td>{cohort.offers_count}</td>
+                      <td>
+                        <span className="admin-offer-pill">
+                          {cohort.offers_count}
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-        </article>
-      </section>
+        </SpotlightCard>
+      </RevealSection>
     </div>
   );
 }

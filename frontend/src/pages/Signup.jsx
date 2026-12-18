@@ -3,11 +3,16 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   ArrowRight,
+  Check,
   CheckCircle2,
+  Circle,
   Eye,
   EyeOff,
   GraduationCap,
   Loader2,
+  Lock,
+  Mail,
+  User,
 } from "lucide-react";
 import AuthShowcasePanel from "../components/auth/AuthShowcasePanel";
 import { useAuth } from "../context/AuthContext";
@@ -26,6 +31,10 @@ export default function Signup() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+  const hasMinLength = password.length >= 8;
+  const passwordsMatch =
+    confirmPassword.length > 0 && password === confirmPassword;
 
   async function handleSignup(e) {
     e.preventDefault();
@@ -74,36 +83,41 @@ export default function Signup() {
   }
 
   return (
-    <main className="auth-shell">
-      <div className="auth-split-card">
-        <AuthShowcasePanel
-          eyebrow="STUDENT ONBOARDING"
-          heading="Build Your Future With Clarity."
-          description="Create your student account to organize your academic profile, track technical skills, and map out career milestones."
-          highlights={[
-            "Student Workspace",
-            "Skill Inventory",
-            "Guided Milestones",
-          ]}
-        />
+    <main className="auth-viewport">
+      <AuthShowcasePanel
+        eyebrow="STUDENT ONBOARDING"
+        headingLead="Build your future with"
+        headingAccent="precision."
+        description="Create your student account to organize your academic profile, track technical skills, and unlock AI-guided career milestones."
+      />
 
-        <section className="auth-form-panel" aria-label="Create student account">
-          <div className="auth-card">
-            <span className="auth-student-badge">
-              <GraduationCap size={14} aria-hidden="true" />
-              Student Account Registration
-            </span>
+      <section className="auth-form-stage" aria-label="Create student account">
+        {/* Compact Brand Header for Mobile / Tablet */}
+        <div className="auth-mobile-brand">
+          <span className="auth-logo-mark" aria-hidden="true">
+            CM
+          </span>
+          <span className="auth-logo-text">
+            Career<span>Mind.</span>
+          </span>
+        </div>
 
-            <div className="auth-card-header">
-              <h2>Create Your Account</h2>
-              <p>
-                Public registration is available for student accounts only.
-              </p>
-            </div>
+        <div className="auth-glass-card auth-card-enter">
+          <span className="auth-student-badge auth-enter-item" style={{ "--enter-delay": "70ms" }}>
+            <GraduationCap size={13} aria-hidden="true" />
+            Student Account Registration
+          </span>
 
-            <form className="auth-form" onSubmit={handleSignup}>
-              <div className="auth-field">
-                <label htmlFor="signupFullName">Full Name</label>
+          <div className="auth-card-header auth-enter-item" style={{ "--enter-delay": "120ms" }}>
+            <h2>Create your account</h2>
+            <p>Public registration is available for student accounts only.</p>
+          </div>
+
+          <form className="auth-form" onSubmit={handleSignup}>
+            <div className="auth-field auth-enter-item" style={{ "--enter-delay": "170ms" }}>
+              <label htmlFor="signupFullName">Full Name</label>
+              <div className="auth-input-wrap has-leading">
+                <User size={15} className="auth-input-icon" aria-hidden="true" />
                 <input
                   id="signupFullName"
                   type="text"
@@ -115,9 +129,12 @@ export default function Signup() {
                   required
                 />
               </div>
+            </div>
 
-              <div className="auth-field">
-                <label htmlFor="signupEmail">Email Address</label>
+            <div className="auth-field auth-enter-item" style={{ "--enter-delay": "220ms" }}>
+              <label htmlFor="signupEmail">Email Address</label>
+              <div className="auth-input-wrap has-leading">
+                <Mail size={15} className="auth-input-icon" aria-hidden="true" />
                 <input
                   id="signupEmail"
                   type="email"
@@ -129,117 +146,146 @@ export default function Signup() {
                   required
                 />
               </div>
+            </div>
 
-              <div className="auth-field">
-                <label htmlFor="signupPassword">Password</label>
-                <div className="auth-input-wrap">
-                  <input
-                    id="signupPassword"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="new-password"
-                    placeholder="At least 8 characters"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    minLength={8}
-                    disabled={loading}
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="auth-password-toggle"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    title={showPassword ? "Hide password" : "Show password"}
+            <div className="auth-field auth-enter-item" style={{ "--enter-delay": "270ms" }}>
+              <label htmlFor="signupPassword">Password</label>
+              <div className="auth-input-wrap has-leading has-trailing">
+                <Lock size={15} className="auth-input-icon" aria-hidden="true" />
+                <input
+                  id="signupPassword"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  placeholder="At least 8 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  minLength={8}
+                  disabled={loading}
+                  required
+                />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  title={showPassword ? "Hide password" : "Show password"}
+                >
+                  <span
+                    key={showPassword ? "visible" : "hidden"}
+                    className="auth-toggle-icon-anim"
                   >
                     {showPassword ? (
-                      <EyeOff size={16} aria-hidden="true" />
+                      <EyeOff size={15} aria-hidden="true" />
                     ) : (
-                      <Eye size={16} aria-hidden="true" />
+                      <Eye size={15} aria-hidden="true" />
                     )}
-                  </button>
-                </div>
-                <small className="auth-field-hint">
-                  Use at least 8 characters.
-                </small>
+                  </span>
+                </button>
               </div>
+            </div>
 
-              <div className="auth-field">
-                <label htmlFor="signupConfirmPassword">Confirm Password</label>
-                <div className="auth-input-wrap">
-                  <input
-                    id="signupConfirmPassword"
-                    type={showConfirmPassword ? "text" : "password"}
-                    autoComplete="new-password"
-                    placeholder="Re-enter your password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    minLength={8}
-                    disabled={loading}
-                    required
-                  />
-                  <button
-                    type="button"
-                    className="auth-password-toggle"
-                    onClick={() => setShowConfirmPassword((prev) => !prev)}
-                    aria-label={
-                      showConfirmPassword
-                        ? "Hide confirm password"
-                        : "Show confirm password"
-                    }
-                    title={
-                      showConfirmPassword
-                        ? "Hide confirm password"
-                        : "Show confirm password"
-                    }
+            <div className="auth-field auth-enter-item" style={{ "--enter-delay": "320ms" }}>
+              <label htmlFor="signupConfirmPassword">Confirm Password</label>
+              <div className="auth-input-wrap has-leading has-trailing">
+                <Lock size={15} className="auth-input-icon" aria-hidden="true" />
+                <input
+                  id="signupConfirmPassword"
+                  type={showConfirmPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  minLength={8}
+                  disabled={loading}
+                  required
+                />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={
+                    showConfirmPassword
+                      ? "Hide confirm password"
+                      : "Show confirm password"
+                  }
+                  title={
+                    showConfirmPassword
+                      ? "Hide confirm password"
+                      : "Show confirm password"
+                  }
+                >
+                  <span
+                    key={showConfirmPassword ? "visible" : "hidden"}
+                    className="auth-toggle-icon-anim"
                   >
                     {showConfirmPassword ? (
-                      <EyeOff size={16} aria-hidden="true" />
+                      <EyeOff size={15} aria-hidden="true" />
                     ) : (
-                      <Eye size={16} aria-hidden="true" />
+                      <Eye size={15} aria-hidden="true" />
                     )}
-                  </button>
-                </div>
+                  </span>
+                </button>
               </div>
+            </div>
 
-              {error && (
-                <p className="auth-feedback auth-error" role="alert">
-                  <AlertCircle size={15} aria-hidden="true" />
-                  <span>{error}</span>
-                </p>
-              )}
-
-              {message && (
-                <p className="auth-feedback auth-success" role="status">
-                  <CheckCircle2 size={15} aria-hidden="true" />
-                  <span>{message}</span>
-                </p>
-              )}
-
-              <button
-                type="submit"
-                className="auth-submit-btn"
-                disabled={loading}
-              >
-                {loading ? (
-                  <>
-                    <Loader2 size={16} className="auth-spin" aria-hidden="true" />
-                    Creating account...
-                  </>
+            {/* Live Password Requirements */}
+            <ul className="auth-req-list" aria-label="Password requirements">
+              <li className={hasMinLength ? "is-met" : ""}>
+                {hasMinLength ? (
+                  <Check size={12} aria-hidden="true" />
                 ) : (
-                  <>
-                    Create Account
-                    <ArrowRight size={15} aria-hidden="true" />
-                  </>
+                  <Circle size={10} aria-hidden="true" />
                 )}
-              </button>
-            </form>
+                <span>At least 8 characters</span>
+              </li>
+              <li className={passwordsMatch ? "is-met" : ""}>
+                {passwordsMatch ? (
+                  <Check size={12} aria-hidden="true" />
+                ) : (
+                  <Circle size={10} aria-hidden="true" />
+                )}
+                <span>Passwords match</span>
+              </li>
+            </ul>
 
-            <p className="auth-footer-link">
-              Already have an account? <Link to="/login">Login</Link>
-            </p>
-          </div>
-        </section>
-      </div>
+            {error && (
+              <p className="auth-feedback auth-error cm-pop-enter" role="alert">
+                <AlertCircle size={15} aria-hidden="true" />
+                <span>{error}</span>
+              </p>
+            )}
+
+            {message && (
+              <p className="auth-feedback auth-success cm-pop-enter" role="status">
+                <CheckCircle2 size={15} aria-hidden="true" />
+                <span>{message}</span>
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="auth-submit-btn"
+              disabled={loading}
+            >
+              {loading ? (
+                <>
+                  <Loader2 size={16} className="auth-spin" aria-hidden="true" />
+                  Creating account...
+                </>
+              ) : (
+                <>
+                  <span>Create Account</span>
+                  <ArrowRight size={15} className="auth-btn-arrow" aria-hidden="true" />
+                </>
+              )}
+            </button>
+          </form>
+
+          <p className="auth-footer-link">
+            Already have an account? <Link to="/login">Sign in</Link>
+          </p>
+        </div>
+      </section>
     </main>
   );
 }

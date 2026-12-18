@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 import "./styles/editorialSystem.css";
+import "./styles/motion.css";
 
 import Layout from "./components/layout/Layout";
 import {

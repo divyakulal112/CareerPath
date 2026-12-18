@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { ADMIN_NAV_ITEMS } from "../../config/adminNavigation";
+import { PageTransition } from "../ui";
 import Topbar from "../layout/Topbar";
 import AdminSidebar from "./AdminSidebar";
 import "../../styles/adminPortal.css";
@@ -19,6 +20,10 @@ function AdminLayout() {
 
   function closeSidebar() {
     setSidebarOpen(false);
+  }
+
+  function toggleSidebarCollapse() {
+    setSidebarCollapsed((prev) => !prev);
   }
 
   useEffect(() => {
@@ -44,12 +49,12 @@ function AdminLayout() {
         isOpen={sidebarOpen}
         isCollapsed={sidebarCollapsed}
         onClose={closeSidebar}
-        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+        onToggleCollapse={toggleSidebarCollapse}
       />
 
       {sidebarOpen && (
         <div
-          className="sidebar-backdrop"
+          className="sidebar-backdrop cm-modal-backdrop-anim"
           onClick={closeSidebar}
           aria-hidden="true"
         />
@@ -62,8 +67,12 @@ function AdminLayout() {
           sidebarId="admin-sidebar"
           isMenuOpen={sidebarOpen}
           onMenuToggle={() => setSidebarOpen((prev) => !prev)}
+          isSidebarCollapsed={sidebarCollapsed}
+          onToggleSidebarCollapse={toggleSidebarCollapse}
         />
-        <Outlet />
+        <PageTransition>
+          <Outlet />
+        </PageTransition>
       </main>
     </div>
   );

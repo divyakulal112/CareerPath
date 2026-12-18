@@ -10,6 +10,7 @@ import {
   Upload,
   UploadCloud,
 } from "lucide-react";
+import { AnimatedCounter, ProgressRing, SpotlightCard } from "../ui";
 import { TARGET_ROLES, validatePdfFile } from "../../utils/resumeHelpers";
 
 function ResumeOverview({
@@ -93,7 +94,7 @@ function ResumeOverview({
 
   return (
     <section className="rm-overview-grid" aria-label="Resume overview">
-      <div className="rm-card rm-upload-card">
+      <SpotlightCard className="rm-card rm-upload-card">
         <div className="rm-card-header">
           <div className="rm-card-title-group">
             <span className="rm-icon-badge rm-icon-lavender">
@@ -219,14 +220,18 @@ function ResumeOverview({
             </button>
           </div>
         </div>
-      </div>
+      </SpotlightCard>
 
-      <div className="rm-card rm-completion-card">
+      <SpotlightCard className="rm-card rm-completion-card">
         <div className="rm-card-header">
           <div className="rm-card-title-group">
-            <span className="rm-icon-badge rm-icon-blue">
-              <FileCheck2 size={18} />
-            </span>
+            <ProgressRing
+              value={completion.percentage}
+              size={64}
+              strokeWidth={6}
+              tone={completion.percentage === 100 ? "emerald" : "amber"}
+              ariaLabel={`Resume completion ${completion.percentage} percent`}
+            />
             <div>
               <h2>Resume Completion</h2>
               <p>
@@ -236,7 +241,7 @@ function ResumeOverview({
             </div>
           </div>
           <strong className="rm-completion-percent">
-            {completion.percentage}%
+            <AnimatedCounter value={completion.percentage} suffix="%" />
           </strong>
         </div>
 
@@ -274,14 +279,18 @@ function ResumeOverview({
           <div className="rm-mini-metric">
             <FileCheck2 size={15} />
             <div>
-              <strong>{resumesCount}</strong>
+              <strong>
+                <AnimatedCounter value={resumesCount} />
+              </strong>
               <span>Saved Drafts</span>
             </div>
           </div>
           <div className="rm-mini-metric">
             <Sparkles size={15} />
             <div>
-              <strong>{savedAnalysesCount}</strong>
+              <strong>
+                <AnimatedCounter value={savedAnalysesCount} />
+              </strong>
               <span>Saved Analyses</span>
             </div>
           </div>
@@ -293,7 +302,7 @@ function ResumeOverview({
             </div>
           </div>
         </div>
-      </div>
+      </SpotlightCard>
     </section>
   );
 }

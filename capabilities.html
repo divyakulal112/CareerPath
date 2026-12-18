@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Capabilities — Clarity across every layer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      /* Uniform contain scale on an 826x552 artboard, never below 1px per artboard unit */
+      --u: max(1px, min(calc(100vw / 826), calc(100vh / 552)));
+
+      --bg: #050505;
+      --guide: rgba(255, 255, 255, 0.03);
+      --strip-ink: rgba(255, 255, 255, 0.44);
+      --headline-ink: rgba(255, 255, 255, 0.96);
+      --lede-ink: rgba(255, 255, 255, 0.64);
+      --card-title-ink: rgba(255, 255, 255, 0.96);
+      --card-body-ink: rgba(255, 255, 255, 0.58);
+
+      --glass-fill: rgba(255, 255, 255, 0.021);
+      --glass-border: rgba(255, 255, 255, 0.075);
+      --glass-border-top: rgba(255, 255, 255, 0.16);
+      --amber-glow: rgba(190, 112, 22, 0.2);
+
+      --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--headline-ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: clip;
+    }
+
+    body {
+      position: relative;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Faint vertical hairline guides at the thirds */
+    .guides {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .guides::before,
+    .guides::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--guide);
+    }
+
+    .guides::before {
+      left: 33.3333%;
+    }
+
+    .guides::after {
+      left: 66.6667%;
+    }
+
+    /* Main canvas — spare space flows into flexible gaps and taller cards, never letterbox bands */
+    .capabilities {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      width: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: calc(28 * var(--u)) calc(34 * var(--u)) calc(32 * var(--u));
+      gap: clamp(calc(22 * var(--u)), 4vh, calc(46 * var(--u)));
+    }
+
+    /* 1. Mono Context Strip */
+    .context-strip {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: calc(12 * var(--u));
+      font-family: var(--font-mono);
+      font-size: calc(7.2 * var(--u));
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: 0.275em;
+      text-transform: uppercase;
+      color: var(--strip-ink);
+      white-space: nowrap;
+    }
+
+    .strip-left {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(10 * var(--u));
+      justify-self: start;
+    }
+
+    .strip-rule {
+      display: inline-block;
+      width: calc(28 * var(--u));
+      height: calc(0.9 * var(--u));
+      min-height: 1px;
+      background: rgba(255, 255, 255, 0.26);
+      transform-origin: left center;
+    }
+
+    .strip-center {
+      justify-self: center;
+    }
+
+    .strip-right {
+      justify-self: end;
+    }
+
+    /* 2. Headline & Lede */
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: calc(14 * var(--u));
+      margin-top: auto;
+      margin-bottom: calc(6 * var(--u));
+    }
+
+    .headline-mask {
+      overflow: hidden;
+      padding: calc(4 * var(--u)) calc(6 * var(--u));
+      margin: calc(-4 * var(--u)) calc(-6 * var(--u));
+    }
+
+    .headline {
+      font-family: var(--font-sans);
+      font-size: calc(47.3 * var(--u));
+      font-weight: 473;
+      font-variation-settings: "wght" 473;
+      line-height: 1.04;
+      letter-spacing: -0.05em;
+      color: var(--headline-ink);
+      text-wrap: balance;
+    }
+
+    .headline-clarity {
+      display: inline-block;
+      background: linear-gradient(180deg, #ffc24a 0%, #e9931e 52%, #a85a0c 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 calc(16 * var(--u)) rgba(233, 147, 30, 0.34));
+    }
+
+    .lede {
+      font-family: var(--font-sans);
+      font-size: calc(13.4 * var(--u));
+      font-weight: 290;
+      font-variation-settings: "wght" 290;
+      line-height: 1.48;
+      letter-spacing: -0.01em;
+      color: var(--lede-ink);
+      max-width: calc(452 * var(--u));
+    }
+
+    /* 3. Three-Column Glass Card Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: calc(16 * var(--u));
+      flex: 1 1 auto;
+      align-items: stretch;
+      max-height: calc(360 * var(--u));
+    }
+
+    .cap-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: calc(273 * var(--u));
+      border-radius: calc(4 * var(--u));
+      background-color: var(--glass-fill);
+      background-image: radial-gradient(
+        circle calc(135 * var(--u)) at 50% calc(88 * var(--u)),
+        var(--amber-glow) 0%,
+        rgba(190, 112, 22, 0.06) 48%,
+        rgba(190, 112, 22, 0) 100%
+      );
+      border: calc(1 * var(--u)) solid var(--glass-border);
+      border-top-color: var(--glass-border-top);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      overflow: hidden;
+      transition:
+        border-color 260ms cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 260ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .cap-card:hover {
+      background-color: rgba(255, 255, 255, 0.032);
+      border-color: rgba(255, 255, 255, 0.12);
+      border-top-color: rgba(255, 194, 74, 0.34);
+    }
+
+    /* Top Stage (170u) holding glowing amber wireframe icon */
+    .card-stage {
+      position: relative;
+      height: calc(170 * var(--u));
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .card-icon {
+      display: block;
+      width: calc(188 * var(--u));
+      height: calc(152 * var(--u));
+      object-fit: contain;
+      mix-blend-mode: screen;
+      -webkit-mask-image: radial-gradient(
+        ellipse 66% 66% at 50% 50%,
+        #000000 54%,
+        rgba(0, 0, 0, 0.55) 76%,
+        transparent 100%
+      );
+      mask-image: radial-gradient(
+        ellipse 66% 66% at 50% 50%,
+        #000000 54%,
+        rgba(0, 0, 0, 0.55) 76%,
+        transparent 100%
+      );
+      pointer-events: none;
+      user-select: none;
+      will-change: transform, opacity, clip-path;
+    }
+
+    /* Card Body */
+    .card-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: calc(7 * var(--u));
+      padding: 0 calc(20 * var(--u)) calc(22 * var(--u));
+    }
+
+    .card-title {
+      font-family: var(--font-sans);
+      font-size: calc(15 * var(--u));
+      font-weight: 460;
+      font-variation-settings: "wght" 460;
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+      color: var(--card-title-ink);
+    }
+
+    .card-desc {
+      font-family: var(--font-sans);
+      font-size: calc(10.5 * var(--u));
+      font-weight: 320;
+      font-variation-settings: "wght" 320;
+      line-height: 1.48;
+      color: var(--card-body-ink);
+    }
+
+    /* Tablet: stacked horizontal panels with icon on the left */
+    @media (max-width: 960px) and (min-width: 601px) {
+      .capabilities {
+        padding: 28px 28px 34px;
+        gap: 28px;
+      }
+
+      .hero-copy {
+        margin-top: 8px;
+        margin-bottom: 4px;
+      }
+
+      .cards-grid {
+        grid-template-columns: 1fr;
+        max-height: none;
+        gap: 16px;
+      }
+
+      .cap-card {
+        flex-direction: row;
+        align-items: center;
+        min-height: 168px;
+        background-image: radial-gradient(
+          circle 160px at 115px 50%,
+          var(--amber-glow) 0%,
+          rgba(190, 112, 22, 0.06) 50%,
+          rgba(190, 112, 22, 0) 100%
+        );
+      }
+
+      .card-stage {
+        width: 220px;
+        height: 168px;
+      }
+
+      .card-icon {
+        width: 184px;
+        height: 146px;
+      }
+
+      .card-body {
+        justify-content: center;
+        padding: 24px 28px 24px 8px;
+        gap: 8px;
+      }
+
+      .card-title {
+        font-size: 18px;
+      }
+
+      .card-desc {
+        font-size: 13px;
+        max-width: 44ch;
+      }
+    }
+
+    /* Phone: stacked vertical cards; top strip stays on a single line */
+    @media (max-width: 600px) {
+      .capabilities {
+        padding: 20px 18px 28px;
+        gap: 24px;
+      }
+
+      .context-strip {
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        gap: 8px;
+        flex-wrap: nowrap;
+        overflow: hidden;
+      }
+
+      .strip-left {
+        gap: 6px;
+      }
+
+      .strip-rule {
+        width: 16px;
+      }
+
+      .hero-copy {
+        margin-top: 6px;
+        margin-bottom: 2px;
+        gap: 12px;
+      }
+
+      .headline {
+        font-size: clamp(32px, 10vw, 44px);
+      }
+
+      .lede {
+        font-size: 13.5px;
+        max-width: 34ch;
+      }
+
+      .cards-grid {
+        grid-template-columns: 1fr;
+        max-height: none;
+        gap: 14px;
+      }
+
+      .cap-card {
+        min-height: 256px;
+        background-image: radial-gradient(
+          circle 140px at 50% 84px,
+          var(--amber-glow) 0%,
+          rgba(190, 112, 22, 0.06) 48%,
+          rgba(190, 112, 22, 0) 100%
+        );
+      }
+
+      .card-stage {
+        height: 156px;
+      }
+
+      .card-icon {
+        width: 184px;
+        height: 144px;
+      }
+
+      .card-body {
+        padding: 0 20px 22px;
+        gap: 6px;
+      }
+
+      .card-title {
+        font-size: 17px;
+      }
+
+      .card-desc {
+        font-size: 12.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="guides" aria-hidden="true"></div>
+
+  <main class="capabilities">
+    <header class="context-strip" aria-label="Section index">
+      <div class="strip-left" data-anim="strip">
+        <span>01</span>
+        <span class="strip-rule" data-anim="rule" aria-hidden="true"></span>
+      </div>
+      <div class="strip-center" data-anim="strip">// Capabilities</div>
+      <div class="strip-right" data-anim="strip">Full Visibility</div>
+    </header>
+
+    <section class="hero-copy" aria-labelledby="capabilities-heading">
+      <div class="headline-mask">
+        <h1 id="capabilities-heading" class="headline" data-anim="headline">
+          <span class="headline-clarity" data-anim="clarity">Clarity</span> across every layer
+        </h1>
+      </div>
+      <p class="lede" data-anim="lede">
+        A unified view of your infrastructure. Detect patterns, anticipate issues, and optimize performance before problems arise.
+      </p>
+    </section>
+
+    <section class="cards-grid" aria-label="Platform capabilities">
+      <article class="cap-card" data-anim="card">
+        <div class="card-stage">
+          <img
+            id="icon-signals"
+            class="card-icon"
+            data-anim="icon-radar"
+            alt=""
+            aria-hidden="true"
+            width="640"
+            height="512"
+          />
+        </div>
+        <div class="card-body">
+          <h2 class="card-title">Real-Time Signals</h2>
+          <p class="card-desc">
+            Stay ahead with live system data and continuous performance tracking across all nodes.
+          </p>
+        </div>
+      </article>
+
+      <article class="cap-card" data-anim="card">
+        <div class="card-stage">
+          <img
+            id="icon-insights"
+            class="card-icon"
+            data-anim="icon-chart"
+            alt=""
+            aria-hidden="true"
+            width="640"
+            height="512"
+          />
+        </div>
+        <div class="card-body">
+          <h2 class="card-title">Actionable Insights</h2>
+          <p class="card-desc">
+            Turn complex data into clear decisions with instant, intelligent analysis.
+          </p>
+        </div>
+      </article>
+
+      <article class="cap-card" data-anim="card">
+        <div class="card-stage">
+          <img
+            id="icon-reporting"
+            class="card-icon"
+            data-anim="icon-sheets"
+            alt=""
+            aria-hidden="true"
+            width="640"
+            height="512"
+          />
+        </div>
+        <div class="card-body">
+          <h2 class="card-title">Automated Reporting</h2>
+          <p class="card-desc">
+            Generate structured reports that reveal system health at a glance.
+          </p>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* --------------------------------------------------------------------
+         1. Procedural Holographic Amber Wireframe Icon Renderer (pure #000)
+         Rendered as crisp 640x512 PNG data URIs so <img> + mix-blend-mode:screen
+         and radial masks display pure glowing wireframes with zero black boxes.
+         -------------------------------------------------------------------- */
+      const W = 640;
+      const H = 512;
+
+      function createBlackCanvas() {
+        const canvas = document.createElement("canvas");
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, W, H);
+        return { canvas, ctx };
+      }
+
+      function glowStroke(ctx, drawFn, { color = "#FFC24A", glow = "#E9931E", width = 2.2, blur = 18, alpha = 1 } = {}) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // Outer soft bloom
+        ctx.strokeStyle = glow;
+        ctx.lineWidth = width * 2.1;
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = blur * 1.45;
+        ctx.globalAlpha = alpha * 0.42;
+        ctx.beginPath();
+        drawFn(ctx);
+        ctx.stroke();
+
+        // Crisp hot amber core
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = blur * 0.55;
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        drawFn(ctx);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function radialBloom(ctx, x, y, r, innerColor, midColor) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, innerColor);
+        g.addColorStop(0.38, midColor);
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      /* Icon 1: Real-Time Signals — concentric radar rings around a glowing orb + dot on outer ring */
+      function renderRadarIcon() {
+        const { canvas, ctx } = createBlackCanvas();
+        const cx = W * 0.5;
+        const cy = H * 0.52;
+
+        // Ambient core glow
+        radialBloom(ctx, cx, cy, 170, "rgba(255, 198, 88, 0.34)", "rgba(190, 112, 22, 0.14)");
+
+        // Subtle tilted crosshair axes
+        glowStroke(
+          ctx,
+          (c) => {
+            c.moveTo(cx - 178, cy);
+            c.lineTo(cx + 178, cy);
+            c.moveTo(cx, cy - 178);
+            c.lineTo(cx, cy + 178);
+          },
+          { color: "#B86E18", glow: "#A85A0C", width: 1.1, blur: 8, alpha: 0.32 }
+        );
+
+        // Concentric radar rings
+        const radii = [56, 98, 140, 180];
+        radii.forEach((r, idx) => {
+          const isOuter = idx === radii.length - 1;
+          glowStroke(
+            ctx,
+            (c) => {
+              c.arc(cx, cy, r, 0, Math.PI * 2);
+            },
+            {
+              color: isOuter ? "#FFD06B" : "#F0A22E",
+              glow: "#D97A12",
+              width: isOuter ? 2.4 : 1.7,
+              blur: isOuter ? 18 : 13,
+              alpha: isOuter ? 0.92 : 0.62 - idx * 0.06,
+            }
+          );
+        });
+
+        // Segmented inner sweep arc
+        glowStroke(
+          ctx,
+          (c) => {
+            c.arc(cx, cy, 119, -Math.PI * 0.62, -Math.PI * 0.14);
+          },
+          { color: "#FFE299", glow: "#FFC24A", width: 2.2, blur: 16, alpha: 0.78 }
+        );
+
+        // Glowing central orb + delicate wireframe latitude/longitude
+        radialBloom(ctx, cx, cy, 46, "rgba(255, 240, 190, 0.98)", "rgba(233, 147, 30, 0.55)");
+        glowStroke(
+          ctx,
+          (c) => {
+            c.arc(cx, cy, 26, 0, Math.PI * 2);
+          },
+          { color: "#FFF2C2", glow: "#FFC24A", width: 2.4, blur: 20, alpha: 0.95 }
+        );
+        glowStroke(
+          ctx,
+          (c) => {
+            c.ellipse(cx, cy, 26, 10, 0, 0, Math.PI * 2);
+            c.ellipse(cx, cy, 11, 26, 0, 0, Math.PI * 2);
+          },
+          { color: "#FFE08A", glow: "#E9931E", width: 1.2, blur: 8, alpha: 0.55 }
+        );
+
+        // Bright satellite dot on the outer ring (upper-right)
+        const angle = -Math.PI * 0.24;
+        const dx = cx + Math.cos(angle) * 180;
+        const dy = cy + Math.sin(angle) * 180;
+        radialBloom(ctx, dx, dy, 34, "rgba(255, 242, 195, 1)", "rgba(255, 178, 52, 0.55)");
+        ctx.save();
+        ctx.fillStyle = "#FFF5D1";
+        ctx.beginPath();
+        ctx.arc(dx, dy, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        return canvas.toDataURL("image/png");
+      }
+
+      /* Icon 2: Actionable Insights — glowing bar cylinders beside two overlapping wireframe spheres + 3 dashes above */
+      function renderInsightsIcon() {
+        const { canvas, ctx } = createBlackCanvas();
+
+        radialBloom(ctx, W * 0.52, H * 0.56, 190, "rgba(233, 147, 30, 0.26)", "rgba(168, 90, 12, 0.1)");
+
+        // Three short glowing dashes above
+        const dashY = 122;
+        const dashXs = [234, 296, 358];
+        dashXs.forEach((x, idx) => {
+          glowStroke(
+            ctx,
+            (c) => {
+              c.moveTo(x, dashY);
+              c.lineTo(x + 36, dashY);
+            },
+            {
+              color: idx === 1 ? "#FFE49E" : "#FFC24A",
+              glow: "#E9931E",
+              width: 3.2,
+              blur: 14,
+              alpha: 0.9,
+            }
+          );
+        });
+
+        // Thin glowing bar-chart cylinders on the left
+        const baseY = 390;
+        const bars = [
+          { x: 146, h: 112 },
+          { x: 196, h: 168 },
+          { x: 246, h: 214 },
+        ];
+        bars.forEach((bar) => {
+          const rx = 13;
+          const ry = 5.5;
+          const topY = baseY - bar.h;
+
+          // Translucent glowing cylinder body
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const fillG = ctx.createLinearGradient(0, topY, 0, baseY);
+          fillG.addColorStop(0, "rgba(255, 194, 74, 0.22)");
+          fillG.addColorStop(0.7, "rgba(233, 147, 30, 0.08)");
+          fillG.addColorStop(1, "rgba(168, 90, 12, 0.03)");
+          ctx.fillStyle = fillG;
+          ctx.fillRect(bar.x - rx, topY, rx * 2, bar.h);
+          ctx.restore();
+
+          // Wireframe walls + top & bottom ellipses
+          glowStroke(
+            ctx,
+            (c) => {
+              c.moveTo(bar.x - rx, topY);
+              c.lineTo(bar.x - rx, baseY);
+              c.moveTo(bar.x + rx, topY);
+              c.lineTo(bar.x + rx, baseY);
+              c.ellipse(bar.x, topY, rx, ry, 0, 0, Math.PI * 2);
+              c.ellipse(bar.x, baseY, rx, ry, 0, 0, Math.PI);
+            },
+            { color: "#FFD06B", glow: "#E9931E", width: 2.0, blur: 14, alpha: 0.9 }
+          );
+        });
+
+        // Helper for a wireframe sphere
+        function drawWireframeSphere(sx, sy, r, bright) {
+          radialBloom(ctx, sx, sy, r * 1.05, "rgba(255, 194, 74, 0.18)", "rgba(168, 90, 12, 0.06)");
+          glowStroke(
+            ctx,
+            (c) => {
+              c.arc(sx, sy, r, 0, Math.PI * 2);
+            },
+            {
+              color: bright ? "#FFD578" : "#EEA030",
+              glow: "#D97A12",
+              width: bright ? 2.2 : 1.8,
+              blur: 16,
+              alpha: bright ? 0.92 : 0.72,
+            }
+          );
+
+          // Latitude & longitude rings
+          const latFactors = [-0.55, 0, 0.55];
+          latFactors.forEach((f) => {
+            const ry = Math.max(4, Math.sqrt(1 - f * f) * r);
+            glowStroke(
+              ctx,
+              (c) => {
+                c.ellipse(sx, sy + f * r * 0.75, ry, ry * 0.28, 0, 0, Math.PI * 2);
+              },
+              { color: "#F2A93B", glow: "#C96E10", width: 1.25, blur: 9, alpha: 0.48 }
+            );
+          });
+
+          const lonFactors = [0.38, 0.75];
+          lonFactors.forEach((f) => {
+            glowStroke(
+              ctx,
+              (c) => {
+                c.ellipse(sx, sy, r * f, r, 0, 0, Math.PI * 2);
+              },
+              { color: "#F2A93B", glow: "#C96E10", width: 1.25, blur: 9, alpha: 0.45 }
+            );
+          });
+        }
+
+        // Two overlapping wireframe spheres on the right
+        drawWireframeSphere(392, 276, 82, false);
+        drawWireframeSphere(458, 294, 72, true);
+
+        return canvas.toDataURL("image/png");
+      }
+
+      /* Icon 3: Automated Reporting — stack of translucent glowing document sheets with text lines */
+      function renderSheetsIcon() {
+        const { canvas, ctx } = createBlackCanvas();
+
+        radialBloom(ctx, W * 0.5, H * 0.52, 185, "rgba(255, 188, 66, 0.26)", "rgba(168, 90, 12, 0.1)");
+
+        const sheets = [
+          { x: 182, y: 120, w: 204, h: 256, alpha: 0.42, fill: 0.04 },
+          { x: 218, y: 142, w: 204, h: 256, alpha: 0.66, fill: 0.07 },
+          { x: 254, y: 164, w: 204, h: 256, alpha: 0.96, fill: 0.11 },
+        ];
+
+        function roundedRectPath(c, x, y, w, h, r) {
+          c.moveTo(x + r, y);
+          c.lineTo(x + w - r, y);
+          c.quadraticCurveTo(x + w, y, x + w, y + r);
+          c.lineTo(x + w, y + h - r);
+          c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+          c.lineTo(x + r, y + h);
+          c.quadraticCurveTo(x, y + h, x, y + h - r);
+          c.lineTo(x, y + r);
+          c.quadraticCurveTo(x, y, x + r, y);
+          c.closePath();
+        }
+
+        sheets.forEach((s, idx) => {
+          // Translucent glowing sheet fill
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          const g = ctx.createLinearGradient(s.x, s.y, s.x + s.w, s.y + s.h);
+          g.addColorStop(0, `rgba(255, 198, 86, ${s.fill})`);
+          g.addColorStop(1, `rgba(168, 90, 12, ${s.fill * 0.28})`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          roundedRectPath(ctx, s.x, s.y, s.w, s.h, 12);
+          ctx.fill();
+          ctx.restore();
+
+          // Glowing wireframe sheet border
+          glowStroke(
+            ctx,
+            (c) => roundedRectPath(c, s.x, s.y, s.w, s.h, 12),
+            {
+              color: idx === 2 ? "#FFD77A" : "#E9931E",
+              glow: "#D47812",
+              width: idx === 2 ? 2.3 : 1.7,
+              blur: idx === 2 ? 18 : 12,
+              alpha: s.alpha,
+            }
+          );
+
+          // Document header & text lines on the front two sheets
+          if (idx >= 1) {
+            const padX = 26;
+            const lineWidths =
+              idx === 2
+                ? [0.46, 0.82, 0.74, 0.84, 0.62, 0.78, 0.5]
+                : [0.42, 0.76, 0.68];
+
+            lineWidths.forEach((ratio, li) => {
+              const ly = s.y + 42 + li * 28;
+              const lw = (s.w - padX * 2) * ratio;
+              const isHeader = li === 0;
+              glowStroke(
+                ctx,
+                (c) => {
+                  c.moveTo(s.x + padX, ly);
+                  c.lineTo(s.x + padX + lw, ly);
+                },
+                {
+                  color: isHeader ? "#FFF0BD" : "#FFC24A",
+                  glow: "#E9931E",
+                  width: isHeader ? 3.4 : 2.0,
+                  blur: isHeader ? 14 : 10,
+                  alpha: idx === 2 ? (isHeader ? 0.96 : 0.74) : 0.34,
+                }
+              );
+            });
+          }
+        });
+
+        return canvas.toDataURL("image/png");
+      }
+
+      document.getElementById("icon-signals").src = renderRadarIcon();
+      document.getElementById("icon-insights").src = renderInsightsIcon();
+      document.getElementById("icon-reporting").src = renderSheetsIcon();
+
+      /* --------------------------------------------------------------------
+         2. Master Web Animations Entrance Timeline (run once, backwards fill)
+         Skipped completely when prefers-reduced-motion: reduce is active.
+         -------------------------------------------------------------------- */
+      const prefersReducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+
+      if (prefersReducedMotion || typeof Element.prototype.animate !== "function") {
+        return;
+      }
+
+      const easeOutExpo = "cubic-bezier(0.16, 1, 0.3, 1)";
+      const easeOutBack = "cubic-bezier(0.22, 1.18, 0.36, 1)";
+
+      function runEntrance() {
+        // 1. Strip items rise + rule after "01" draws
+        document.querySelectorAll('[data-anim="strip"]').forEach((el, idx) => {
+          el.animate(
+            [
+              { opacity: 0, transform: "translateY(10px)" },
+              { opacity: 1, transform: "translateY(0)" },
+            ],
+            {
+              duration: 520,
+              delay: 40 + idx * 70,
+              easing: easeOutExpo,
+              fill: "backwards",
+            }
+          );
+        });
+
+        const stripRule = document.querySelector('[data-anim="rule"]');
+        if (stripRule) {
+          stripRule.animate(
+            [
+              { opacity: 0, transform: "scaleX(0)" },
+              { opacity: 1, transform: "scaleX(1)" },
+            ],
+            {
+              duration: 540,
+              delay: 140,
+              easing: easeOutExpo,
+              fill: "backwards",
+            }
+          );
+        }
+
+        // 2. Headline rises inside fixed mask + "Clarity" fades up
+        const headline = document.querySelector('[data-anim="headline"]');
+        if (headline) {
+          headline.animate(
+            [
+              { opacity: 0, transform: "translateY(105%)" },
+              { opacity: 1, transform: "translateY(0%)" },
+            ],
+            {
+              duration: 760,
+              delay: 180,
+              easing: easeOutExpo,
+              fill: "backwards",
+            }
+          );
+        }
+
+        const clarity = document.querySelector('[data-anim="clarity"]');
+        if (clarity) {
+          clarity.animate(
+            [
+              { opacity: 0, filter: "brightness(1.5) drop-shadow(0 0 28px rgba(255, 194, 74, 0.65))" },
+              { opacity: 1, filter: "brightness(1) drop-shadow(0 0 16px rgba(233, 147, 30, 0.34))" },
+            ],
+            {
+              duration: 840,
+              delay: 260,
+              easing: easeOutExpo,
+              fill: "backwards",
+            }
+          );
+        }
+
+        // 3. Lede settles
+        const lede = document.querySelector('[data-anim="lede"]');
+        if (lede) {
+          lede.animate(
+            [
+              { opacity: 0, transform: "translateY(12px)" },
+              { opacity: 1, transform: "translateY(0)" },
+            ],
+            {
+              duration: 640,
+              delay: 360,
+              easing: easeOutExpo,
+              fill: "backwards",
+            }
+          );
+        }
+
+        // 4. Cards rise in reading order
+        const cards = document.querySelectorAll('[data-anim="card"]');
+        cards.forEach((card, idx) => {
+          card.animate(
+            [
+              { opacity: 0, transform: "translateY(22px)" },
+              { opacity: 1, transform: "translateY(0)" },
+            ],
+            {
+              duration: 720,
+              delay: 460 + idx * 110,
+              easing: easeOutExpo,
+              fill: "backwards",
+            }
+          );
+        });
+
+        // 5. Each icon performs once: radar pops from 72%, chart wipes up, report sheets wipe from left
+        const radar = document.querySelector('[data-anim="icon-radar"]');
+        if (radar) {
+          radar.animate(
+            [
+              { opacity: 0, transform: "scale(0.72)" },
+              { opacity: 1, transform: "scale(1)" },
+            ],
+            {
+              duration: 760,
+              delay: 640,
+              easing: easeOutBack,
+              fill: "backwards",
+            }
+          );
+        }
+
+        const chart = document.querySelector('[data-anim="icon-chart"]');
+        if (chart) {
+          chart.animate(
+            [
+              { opacity: 0.15, clipPath: "inset(100% 0% 0% 0%)" },
+              { opacity: 1, clipPath: "inset(0% 0% 0% 0%)" },
+            ],
+            {
+              duration: 760,
+              delay: 750,
+              easing: easeOutExpo,
+              fill: "backwards",
+            }
+          );
+        }
+
+        const sheets = document.querySelector('[data-anim="icon-sheets"]');
+        if (sheets) {
+          sheets.animate(
+            [
+              { opacity: 0.15, clipPath: "inset(0% 100% 0% 0%)" },
+              { opacity: 1, clipPath: "inset(0% 0% 0% 0%)" },
+            ],
+            {
+              duration: 760,
+              delay: 860,
+              easing: easeOutExpo,
+              fill: "backwards",
+            }
+          );
+        }
+      }
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(runEntrance);
+      } else {
+        runEntrance();
+      }
+    })();
+  </script>
+</body>
+</html>
