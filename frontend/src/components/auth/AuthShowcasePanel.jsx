@@ -36,65 +36,62 @@ function AuthShowcasePanel({
           xmlns="http://www.w3.org/2000/svg"
         >
           <defs>
-            <linearGradient id="cmCardGrad" x1="0" y1="0" x2="420" y2="230" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#EFEAFF" />
-              <stop offset="100%" stopColor="#E4EEFF" />
+            <linearGradient id="cmDarkCanvas" x1="0" y1="0" x2="420" y2="230" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#14141c" />
+              <stop offset="100%" stopColor="#0d0d13" />
             </linearGradient>
             <linearGradient id="cmBarGrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#7C65D6" />
-              <stop offset="100%" stopColor="#6D89EE" />
+              <stop offset="0%" stopColor="#7c6cf6" />
+              <stop offset="100%" stopColor="#60a5fa" />
             </linearGradient>
           </defs>
 
-          <rect x="8" y="8" width="404" height="214" rx="18" fill="url(#cmCardGrad)" />
+          <rect x="4" y="4" width="412" height="222" rx="14" fill="url(#cmDarkCanvas)" stroke="rgba(255,255,255,0.08)" />
 
           {/* Main Dashboard Card */}
-          <rect x="28" y="28" width="236" height="174" rx="14" fill="#FFFFFF" />
-          <rect x="44" y="46" width="84" height="10" rx="5" fill="#7D68D4" fillOpacity="0.24" />
-          <rect x="44" y="64" width="142" height="12" rx="6" fill="#1C203C" fillOpacity="0.85" />
+          <rect x="22" y="24" width="242" height="182" rx="12" fill="#17171f" stroke="rgba(255,255,255,0.08)" />
+          <rect x="38" y="42" width="84" height="9" rx="4.5" fill="#7c6cf6" fillOpacity="0.32" />
+          <rect x="38" y="60" width="146" height="11" rx="5.5" fill="#f4f4f6" fillOpacity="0.88" />
 
           {/* Progress Bar */}
-          <rect x="44" y="92" width="204" height="10" rx="5" fill="#EFEBFD" />
-          <rect x="44" y="92" width="146" height="10" rx="5" fill="url(#cmBarGrad)" />
+          <rect x="38" y="88" width="208" height="8" rx="4" fill="#232330" />
+          <rect x="38" y="88" width="152" height="8" rx="4" fill="url(#cmBarGrad)" />
 
           {/* Career Growth Chart */}
-          <rect x="44" y="118" width="204" height="66" rx="10" fill="#F8F7FE" />
+          <rect x="38" y="112" width="208" height="76" rx="10" fill="#111116" stroke="rgba(255,255,255,0.06)" />
           <path
-            d="M58 166 L102 148 L142 154 L186 132 L232 126"
+            d="M54 168 L98 148 L140 155 L186 130 L230 123"
             stroke="url(#cmBarGrad)"
-            strokeWidth="3.5"
+            strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <circle cx="102" cy="148" r="4.5" fill="#7C65D6" />
-          <circle cx="142" cy="154" r="4.5" fill="#7476E2" />
-          <circle cx="186" cy="132" r="4.5" fill="#6D89EE" />
-          <circle cx="232" cy="126" r="5.5" fill="#287A54" />
+          <circle cx="98" cy="148" r="4" fill="#7c6cf6" />
+          <circle cx="140" cy="155" r="4" fill="#8f80ff" />
+          <circle cx="186" cy="130" r="4" fill="#60a5fa" />
+          <circle cx="230" cy="123" r="5" fill="#34d399" />
 
           {/* Floating Milestone Card */}
-          <rect x="278" y="34" width="116" height="78" rx="14" fill="#FFFFFF" />
-          <circle cx="300" cy="56" r="11" fill="#ECE7FD" />
+          <rect x="278" y="28" width="120" height="82" rx="12" fill="#17171f" stroke="rgba(255,255,255,0.08)" />
+          <circle cx="300" cy="52" r="11" fill="rgba(16,185,129,0.16)" stroke="rgba(52,211,153,0.35)" />
           <path
-            d="M295.5 56 L298.8 59.3 L305 53"
-            stroke="#6E57C6"
+            d="M295.5 52 L298.8 55.3 L305 49"
+            stroke="#6ee7b7"
             strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <rect x="318" y="49" width="60" height="7" rx="3.5" fill="#1C203C" fillOpacity="0.82" />
-          <rect x="318" y="61" width="44" height="6" rx="3" fill="#8B8EAC" fillOpacity="0.55" />
-          <rect x="290" y="82" width="90" height="16" rx="8" fill="#EEF4FF" />
-          <rect x="300" y="88" width="54" height="4" rx="2" fill="#5A7AD8" />
+          <rect x="319" y="45" width="64" height="7" rx="3.5" fill="#f4f4f6" fillOpacity="0.85" />
+          <rect x="319" y="57" width="46" height="5.5" rx="2.75" fill="#a1a1b0" fillOpacity="0.55" />
+          <rect x="290" y="79" width="96" height="17" rx="8.5" fill="rgba(124,108,246,0.16)" stroke="rgba(124,108,246,0.3)" />
+          <rect x="302" y="85.5" width="58" height="4" rx="2" fill="#c7befd" />
 
-          {/* Student / Tech Workspace Card */}
-          <rect x="278" y="124" width="116" height="78" rx="14" fill="#FFFFFF" />
-          <rect x="292" y="140" width="88" height="34" rx="7" fill="#F2EFFE" />
-          <rect x="302" y="149" width="44" height="5" rx="2.5" fill="#7660C4" />
-          <rect x="302" y="159" width="64" height="4" rx="2" fill="#9A91CE" />
-          <path
-            d="M286 178 H386 L392 186 H280 L286 178 Z"
-            fill="#DCE6FF"
-          />
+          {/* Student / AI Readiness Card */}
+          <rect x="278" y="122" width="120" height="82" rx="12" fill="#17171f" stroke="rgba(255,255,255,0.08)" />
+          <rect x="292" y="138" width="92" height="36" rx="7" fill="#111116" stroke="rgba(255,255,255,0.06)" />
+          <rect x="302" y="148" width="48" height="5" rx="2.5" fill="#7c6cf6" />
+          <rect x="302" y="159" width="68" height="4" rx="2" fill="#a1a1b0" fillOpacity="0.55" />
+          <rect x="292" y="182" width="92" height="7" rx="3.5" fill="rgba(96,165,250,0.22)" />
         </svg>
       </div>
 

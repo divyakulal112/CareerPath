@@ -241,7 +241,6 @@ function Resume() {
       return undefined;
     }
     const startedAt = Date.now();
-    setAnalysisElapsedSec(0);
     const intervalId = window.setInterval(() => {
       setAnalysisElapsedSec(Math.floor((Date.now() - startedAt) / 1000));
     }, 1000);
@@ -391,6 +390,7 @@ function Resume() {
     submittingAnalysisRef.current = true;
     setLastAnalysisInput({ file, targetRole: targetRole || "" });
     setAnalyzingPdf(true);
+    setAnalysisElapsedSec(0);
     setAnalysisStage("uploading");
     setPageError("");
     setStatusMessage("");

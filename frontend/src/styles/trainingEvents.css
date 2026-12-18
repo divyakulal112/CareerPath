@@ -109,9 +109,9 @@
 }
 
 .te-alert.is-success {
-  background: #e6f4ec;
-  border: 1px solid #b9e2c9;
-  color: #1f6b45;
+  background: var(--status-success-bg);
+  border: 1px solid var(--status-success-border);
+  color: var(--status-success-ink);
 }
 
 .te-tabs {
@@ -262,13 +262,13 @@
 }
 
 .te-elig-badge.is-eligible {
-  background: #e6f4ec;
-  color: #1f6b45;
+  background: var(--status-success-bg);
+  color: var(--status-success-ink);
 }
 
 .te-elig-badge.is-ineligible {
-  background: #fdf0e6;
-  color: #9a4a12;
+  background: var(--status-warning-bg);
+  color: var(--status-warning-ink);
 }
 
 .te-elig-badge.is-closed {
@@ -374,7 +374,7 @@
 .te-ineligible-note {
   margin: 0;
   font-size: 12.5px;
-  color: #8a4312;
+  color: var(--status-warning-ink);
 }
 
 .te-focused-wrap {
@@ -426,7 +426,12 @@
 .te-skeleton-card {
   height: 150px;
   border-radius: var(--radius-card);
-  background: linear-gradient(90deg, #f3f1ec 25%, #eae7e0 50%, #f3f1ec 75%);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
   background-size: 200% 100%;
   animation: teShimmer 1.4s infinite;
 }

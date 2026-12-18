@@ -17,14 +17,14 @@
   margin: 4px 0 6px;
   font-size: 26px;
   font-weight: 700;
-  color: #1f1b38;
+  color: var(--accent-primary-ink);
   letter-spacing: -0.02em;
 }
 
 .ach-subtitle {
   margin: 0;
   font-size: 14px;
-  color: #5d577a;
+  color: var(--accent-primary-ink);
   max-width: 640px;
   line-height: 1.5;
 }
@@ -35,9 +35,9 @@
   gap: 7px;
   padding: 9px 14px;
   border-radius: 10px;
-  border: 1px solid #dfd9f6;
-  background: #ffffff;
-  color: #4a3d84;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--accent-primary-ink);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -45,8 +45,8 @@
 }
 
 .ach-refresh-btn:hover:not(:disabled) {
-  background: #f6f3ff;
-  border-color: #c8bbf3;
+  background: var(--accent-primary-soft);
+  border-color: var(--border-strong);
 }
 
 .ach-refresh-btn:disabled {
@@ -75,9 +75,9 @@
 }
 
 .ach-alert.is-error {
-  background: #fff4f6;
-  border: 1px solid #f4c8d2;
-  color: #9e2943;
+  background: var(--status-danger-bg);
+  border: 1px solid var(--status-danger-border);
+  color: var(--status-danger-ink);
 }
 
 .ach-alert-content {
@@ -89,9 +89,9 @@
 .ach-retry-btn {
   padding: 6px 12px;
   border-radius: 8px;
-  border: 1px solid #e7b5c1;
-  background: #ffffff;
-  color: #8f223b;
+  border: 1px solid var(--status-danger-border);
+  background: var(--bg-elevated);
+  color: var(--status-danger-ink);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
@@ -110,8 +110,8 @@
   gap: 14px;
   padding: 18px 20px;
   border-radius: 16px;
-  background: #ffffff;
-  border: 1px solid #e8e4f5;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
   box-shadow: 0 4px 16px rgba(45, 36, 92, 0.04);
 }
 
@@ -125,32 +125,32 @@
 }
 
 .ach-summary-icon.is-lavender {
-  background: #f1ecff;
-  color: #6447c6;
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-ink);
 }
 
 .ach-summary-icon.is-blue {
-  background: #ebf3ff;
-  color: #3a6bc9;
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-ink);
 }
 
 .ach-summary-card p {
   margin: 0;
   font-size: 12.5px;
   font-weight: 600;
-  color: #6b6489;
+  color: var(--text-secondary);
 }
 
 .ach-summary-card h2 {
   margin: 2px 0;
   font-size: 24px;
   font-weight: 700;
-  color: #1f1b38;
+  color: var(--accent-primary-ink);
 }
 
 .ach-summary-card small {
   font-size: 12px;
-  color: #7c759a;
+  color: var(--text-secondary);
 }
 
 .ach-summary-progress {
@@ -168,7 +168,7 @@
 
 .ach-summary-progress-top strong {
   font-size: 16px;
-  color: #533ab4;
+  color: var(--accent-primary-ink);
 }
 
 /* Filter bar */
@@ -181,9 +181,9 @@
 .ach-filter-chip {
   padding: 7px 14px;
   border-radius: 999px;
-  border: 1px solid #e3def4;
-  background: #ffffff;
-  color: #544d75;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--accent-primary-ink);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -191,13 +191,13 @@
 }
 
 .ach-filter-chip:hover {
-  background: #f5f2ff;
-  border-color: #cabef4;
+  background: var(--accent-primary-soft);
+  border-color: var(--border-strong);
 }
 
 .ach-filter-chip.is-active {
-  background: #674bc9;
-  border-color: #674bc9;
+  background: var(--accent-primary);
+  border-color: var(--accent-primary-border);
   color: #ffffff;
 }
 
@@ -218,21 +218,21 @@
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  color: #262047;
+  color: var(--accent-primary-ink);
 }
 
 .ach-count-pill {
   padding: 2px 9px;
   border-radius: 999px;
-  background: #efeaff;
-  color: #5b3fc0;
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-ink);
   font-size: 12px;
   font-weight: 700;
 }
 
 .ach-count-pill.is-neutral {
-  background: #eef1f8;
-  color: #56607a;
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-ink);
 }
 
 .ach-grid {
@@ -249,8 +249,8 @@
   gap: 14px;
   padding: 18px;
   border-radius: 16px;
-  border: 1px solid #e7e3f5;
-  background: #ffffff;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
   box-shadow: 0 4px 14px rgba(40, 32, 84, 0.04);
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
@@ -261,13 +261,13 @@
 }
 
 .ach-card.is-unlocked {
-  background: #fcfbff;
-  border-color: #d6cbf8;
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
 }
 
 .ach-card.is-locked {
-  background: #fafafe;
-  border-color: #e8e6f2;
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
 }
 
 .ach-card-top {
@@ -287,13 +287,13 @@
 }
 
 .ach-icon-wrap.is-unlocked {
-  background: #ede7ff;
-  color: #5e41c4;
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-ink);
 }
 
 .ach-icon-wrap.is-locked {
-  background: #eef0f7;
-  color: #6c738f;
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-ink);
 }
 
 .ach-card-badges {
@@ -306,8 +306,8 @@
 .ach-category-pill {
   padding: 3px 9px;
   border-radius: 999px;
-  background: #eff4ff;
-  color: #3b5fa8;
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue-ink);
   font-size: 11.5px;
   font-weight: 600;
 }
@@ -323,32 +323,32 @@
 }
 
 .ach-status-pill.is-unlocked {
-  background: #e8f8f0;
-  color: #1f7a4c;
+  background: var(--status-success-bg);
+  color: var(--status-success-ink);
 }
 
 .ach-status-pill.is-locked {
-  background: #f0eff7;
-  color: #6b6685;
+  background: var(--accent-primary-soft);
+  color: var(--text-secondary);
 }
 
 .ach-card-body h3 {
   margin: 0 0 6px;
   font-size: 15.5px;
   font-weight: 700;
-  color: #211c3c;
+  color: var(--accent-primary-ink);
 }
 
 .ach-card-body p {
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
-  color: #5f597b;
+  color: var(--accent-primary-ink);
 }
 
 .ach-card-footer {
   padding-top: 10px;
-  border-top: 1px solid #efecf8;
+  border-top: 1px solid var(--border-strong);
 }
 
 .ach-unlocked-meta {
@@ -357,7 +357,7 @@
   gap: 7px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #533ab4;
+  color: var(--accent-primary-ink);
 }
 
 .ach-progress-block {
@@ -371,18 +371,18 @@
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: #676182;
+  color: var(--accent-primary-ink);
 }
 
 .ach-progress-row strong {
-  color: #3c3463;
+  color: var(--accent-primary-ink);
 }
 
 .ach-progress-track {
   width: 100%;
   height: 7px;
   border-radius: 999px;
-  background: #ebe7f7;
+  background: var(--accent-primary-soft);
   overflow: hidden;
 }
 
@@ -393,7 +393,7 @@
 .ach-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #7c62df 0%, #5c8df6 100%);
+  background: linear-gradient(135deg, var(--accent-primary), #6354e8);
   transition: width 0.25s ease;
 }
 
@@ -406,16 +406,16 @@
   flex-wrap: wrap;
   padding: 20px 22px;
   border-radius: 16px;
-  background: #f7f5ff;
-  border: 1px dashed #cfc4f5;
+  background: var(--accent-primary-soft);
+  border: 1px dashed var(--border-strong);
 }
 
 .ach-empty-icon {
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: #ebe4ff;
-  color: #5d40c2;
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-ink);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -424,19 +424,19 @@
 .ach-empty-banner h3 {
   margin: 0 0 4px;
   font-size: 15.5px;
-  color: #231d42;
+  color: var(--accent-primary-ink);
 }
 
 .ach-empty-banner p {
   margin: 0;
   font-size: 13.5px;
-  color: #5f597c;
+  color: var(--accent-primary-ink);
 }
 
 .ach-empty-cta {
   padding: 9px 16px;
   border-radius: 10px;
-  background: #674bc9;
+  background: var(--accent-primary);
   color: #ffffff;
   text-decoration: none;
   font-size: 13px;
@@ -444,14 +444,14 @@
 }
 
 .ach-empty-cta:hover {
-  background: #583db9;
+  background: var(--accent-primary);
 }
 
 /* Skeleton */
 .ach-skeleton-card {
   height: 175px;
   border-radius: 16px;
-  background: linear-gradient(90deg, #f3f1fa 25%, #ece8f8 50%, #f3f1fa 75%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.09) 50%, rgba(255, 255, 255, 0.04) 75%);
   background-size: 200% 100%;
   animation: achShimmer 1.4s infinite;
 }

@@ -7,6 +7,7 @@ import Topbar from "./Topbar";
 function Layout({ sections = STUDENT_NAV_SECTIONS }) {
   const { pathname } = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const allItems = sections.flatMap((section) => section.items);
   const currentItem = allItems.find(
@@ -36,7 +37,13 @@ function Layout({ sections = STUDENT_NAV_SECTIONS }) {
 
   return (
     <div className="app-layout">
-      <Sidebar sections={sections} isOpen={sidebarOpen} onClose={closeSidebar} />
+      <Sidebar
+        sections={sections}
+        isOpen={sidebarOpen}
+        isCollapsed={sidebarCollapsed}
+        onClose={closeSidebar}
+        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+      />
 
       {sidebarOpen && (
         <div
@@ -49,6 +56,7 @@ function Layout({ sections = STUDENT_NAV_SECTIONS }) {
       <main className="main-content">
         <Topbar
           activePage={activePage}
+          sidebarId="student-sidebar"
           isMenuOpen={sidebarOpen}
           onMenuToggle={() => setSidebarOpen((prev) => !prev)}
         />

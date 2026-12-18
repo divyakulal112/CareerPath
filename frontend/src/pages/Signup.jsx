@@ -1,5 +1,14 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Loader2,
+} from "lucide-react";
 import AuthShowcasePanel from "../components/auth/AuthShowcasePanel";
 import { useAuth } from "../context/AuthContext";
 import "../styles/auth.css";
@@ -81,6 +90,7 @@ export default function Signup() {
         <section className="auth-form-panel" aria-label="Create student account">
           <div className="auth-card">
             <span className="auth-student-badge">
+              <GraduationCap size={14} aria-hidden="true" />
               Student Account Registration
             </span>
 
@@ -139,8 +149,13 @@ export default function Signup() {
                     className="auth-password-toggle"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
+                    title={showPassword ? "Hide password" : "Show password"}
                   >
-                    {showPassword ? "Hide" : "Show"}
+                    {showPassword ? (
+                      <EyeOff size={16} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} aria-hidden="true" />
+                    )}
                   </button>
                 </div>
                 <small className="auth-field-hint">
@@ -171,21 +186,32 @@ export default function Signup() {
                         ? "Hide confirm password"
                         : "Show confirm password"
                     }
+                    title={
+                      showConfirmPassword
+                        ? "Hide confirm password"
+                        : "Show confirm password"
+                    }
                   >
-                    {showConfirmPassword ? "Hide" : "Show"}
+                    {showConfirmPassword ? (
+                      <EyeOff size={16} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} aria-hidden="true" />
+                    )}
                   </button>
                 </div>
               </div>
 
               {error && (
                 <p className="auth-feedback auth-error" role="alert">
-                  {error}
+                  <AlertCircle size={15} aria-hidden="true" />
+                  <span>{error}</span>
                 </p>
               )}
 
               {message && (
                 <p className="auth-feedback auth-success" role="status">
-                  {message}
+                  <CheckCircle2 size={15} aria-hidden="true" />
+                  <span>{message}</span>
                 </p>
               )}
 
@@ -194,7 +220,17 @@ export default function Signup() {
                 className="auth-submit-btn"
                 disabled={loading}
               >
-                {loading ? "Creating account..." : "Create Account"}
+                {loading ? (
+                  <>
+                    <Loader2 size={16} className="auth-spin" aria-hidden="true" />
+                    Creating account...
+                  </>
+                ) : (
+                  <>
+                    Create Account
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </>
+                )}
               </button>
             </form>
 

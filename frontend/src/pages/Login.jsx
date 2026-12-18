@@ -1,5 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Loader2,
+  ShieldCheck,
+} from "lucide-react";
 import AuthShowcasePanel from "../components/auth/AuthShowcasePanel";
 import { getDashboardPathForRole } from "../utils/authRoutes";
 import { useAuth } from "../context/AuthContext";
@@ -143,7 +153,7 @@ export default function Login() {
                   className={`role-option-btn ${role === "student" ? "active" : ""}`}
                   aria-pressed={role === "student"}
                 >
-                  <span className="role-dot" aria-hidden="true" />
+                  <GraduationCap size={16} className="role-option-icon" aria-hidden="true" />
                   Student
                 </button>
 
@@ -153,8 +163,8 @@ export default function Login() {
                   className={`role-option-btn ${role === "admin" ? "active" : ""}`}
                   aria-pressed={role === "admin"}
                 >
-                  <span className="role-dot" aria-hidden="true" />
-                  College Administrator
+                  <ShieldCheck size={16} className="role-option-icon" aria-hidden="true" />
+                  Administrator
                 </button>
               </div>
             </div>
@@ -192,8 +202,13 @@ export default function Login() {
                     className="auth-password-toggle"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
+                    title={showPassword ? "Hide password" : "Show password"}
                   >
-                    {showPassword ? "Hide" : "Show"}
+                    {showPassword ? (
+                      <EyeOff size={16} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} aria-hidden="true" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -221,13 +236,15 @@ export default function Login() {
 
               {error && (
                 <p className="auth-feedback auth-error" role="alert">
-                  {error}
+                  <AlertCircle size={15} aria-hidden="true" />
+                  <span>{error}</span>
                 </p>
               )}
 
               {infoMessage && (
                 <p className="auth-feedback auth-info" role="status">
-                  {infoMessage}
+                  <CheckCircle2 size={15} aria-hidden="true" />
+                  <span>{infoMessage}</span>
                 </p>
               )}
 
@@ -236,7 +253,17 @@ export default function Login() {
                 className="auth-submit-btn"
                 disabled={loading}
               >
-                {loading ? "Signing in..." : "Login"}
+                {loading ? (
+                  <>
+                    <Loader2 size={16} className="auth-spin" aria-hidden="true" />
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    Login
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </>
+                )}
               </button>
             </form>
 

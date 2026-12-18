@@ -59,6 +59,7 @@ function AdminLayout() {
         <Topbar
           activePage={currentItem.label}
           userInitial="A"
+          sidebarId="admin-sidebar"
           isMenuOpen={sidebarOpen}
           onMenuToggle={() => setSidebarOpen((prev) => !prev)}
         />

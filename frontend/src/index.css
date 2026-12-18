@@ -1,47 +1,94 @@
 :root {
-  /* Soft Editorial Palette */
-  --bg-canvas: #faf9f7;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f4f2ee;
-  --bg-muted: #eeebe5;
+  color-scheme: dark;
 
-  --accent-lavender: #8175b8;
-  --accent-lavender-hover: #6e61a6;
-  --accent-lavender-ink: #584c8f;
-  --accent-lavender-soft: #f2eff9;
+  /* ========================================================================
+     CareerMind Dark Premium SaaS Design Tokens (Linear / Vercel inspired)
+     ======================================================================== */
 
-  --accent-blue: #a9b9d4;
-  --accent-blue-ink: #476082;
-  --accent-blue-soft: #eef3f9;
+  /* Surfaces (layered obsidian charcoal) */
+  --bg-canvas: #09090b;
+  --bg-sidebar: #0d0d11;
+  --bg-surface: #111116;
+  --bg-elevated: #17171f;
+  --bg-subtle: #14141b;
+  --bg-muted: #1e1e28;
+  --bg-input: #0d0d12;
+  --bg-topbar: rgba(9, 9, 11, 0.8);
 
-  --text-primary: #292936;
-  --text-secondary: #5c5c6e;
-  --text-muted: #878799;
+  /* Primary Indigo/Violet Accent (aliased to --accent-lavender for seamless compatibility) */
+  --accent-primary: #7c6cf6;
+  --accent-primary-hover: #8f80ff;
+  --accent-primary-active: #6b5be6;
+  --accent-primary-ink: #c7befd;
+  --accent-primary-soft: rgba(124, 108, 246, 0.14);
+  --accent-primary-border: rgba(124, 108, 246, 0.34);
+  --accent-primary-glow: 0 0 0 1px rgba(124, 108, 246, 0.38), 0 8px 24px -6px rgba(124, 108, 246, 0.32);
 
-  --border-subtle: #e8e5df;
-  --border-strong: #d8d3c9;
+  --accent-lavender: var(--accent-primary);
+  --accent-lavender-hover: var(--accent-primary-hover);
+  --accent-lavender-ink: var(--accent-primary-ink);
+  --accent-lavender-soft: var(--accent-primary-soft);
 
-  --status-success-bg: #eef7f2;
-  --status-success-border: #cde6d8;
-  --status-success-ink: #2a6e4c;
+  /* Secondary Cool Blue Accent */
+  --accent-blue: #60a5fa;
+  --accent-blue-ink: #93c5fd;
+  --accent-blue-soft: rgba(96, 165, 250, 0.12);
 
-  --status-warning-bg: #fcf6ea;
-  --status-warning-border: #eedcb8;
-  --status-warning-ink: #8f6218;
+  /* Typography Ink Hierarchy */
+  --text-primary: #f4f4f6;
+  --text-secondary: #a1a1b0;
+  --text-muted: #6e6e80;
 
-  --status-danger-bg: #fdf2f4;
-  --status-danger-border: #f0cdd4;
-  --status-danger-ink: #9d3247;
+  /* Subtle Hairline Borders */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-hover: rgba(255, 255, 255, 0.2);
 
-  /* Elevation & Radii */
-  --shadow-xs: 0 1px 2px rgba(41, 41, 54, 0.04);
-  --shadow-sm: 0 4px 12px rgba(41, 41, 54, 0.06);
-  --shadow-md: 0 12px 28px rgba(41, 41, 54, 0.09);
+  /* Semantic Status Tokens */
+  --status-success-bg: rgba(16, 185, 129, 0.12);
+  --status-success-border: rgba(52, 211, 153, 0.28);
+  --status-success-ink: #6ee7b7;
 
+  --status-warning-bg: rgba(245, 158, 11, 0.12);
+  --status-warning-border: rgba(251, 191, 36, 0.28);
+  --status-warning-ink: #fcd34d;
+
+  --status-danger-bg: rgba(244, 63, 94, 0.12);
+  --status-danger-border: rgba(251, 113, 133, 0.28);
+  --status-danger-ink: #fda4af;
+
+  /* Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Layout Dimensions */
+  --sidebar-width: 268px;
+  --sidebar-collapsed-width: 72px;
+  --topbar-height: 60px;
+
+  /* Restrained Dark Elevation & Focus */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 6px 18px rgba(0, 0, 0, 0.42);
+  --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --shadow-focus: 0 0 0 3px rgba(124, 108, 246, 0.26);
+
+  /* Radii */
   --radius-sm: 6px;
   --radius-control: 8px;
   --radius-card: 12px;
   --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 150ms var(--ease-out);
+  --transition-base: 220ms var(--ease-out);
 
   /* Typography */
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -79,11 +126,30 @@ svg {
   max-width: 100%;
 }
 
+/* Subtle Dark Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--accent-lavender);
+  outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }

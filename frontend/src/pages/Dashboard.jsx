@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  Activity,
   AlertCircle,
   ArrowRight,
+  ArrowUpRight,
+  Award,
   Briefcase,
   CalendarClock,
   CheckCircle2,
   Compass,
+  FileText,
   RefreshCw,
   Sparkles,
   Target,
@@ -29,9 +33,11 @@ import {
 } from "../utils/careerGoalsStorage";
 import {
   formatDisplayDate,
+  getDaysUntil,
   getRoadmapPreview,
   getTodayIsoDate,
   getUpcomingGoalDeadlines,
+  normalizeIsoDate,
 } from "../utils/dashboardInsights";
 import {
   getProfileCompletion,
@@ -57,7 +63,6 @@ function getStudentDisplayName(user, profile) {
 }
 
 function getUpcomingApplicationDeadlines(applications, todayIso) {
-  const today = new Date(`${todayIso}T00:00:00`);
   return (applications || [])
     .filter(
       (app) =>
@@ -65,20 +70,102 @@ function getUpcomingApplicationDeadlines(applications, todayIso) {
         ["Saved", "Applied", "Interview"].includes(app.status || "Saved")
     )
     .map((app) => {
-      const target = new Date(`${String(app.deadline_date).slice(0, 10)}T00:00:00`);
-      const daysLeft = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+      const dateIso = normalizeIsoDate(String(app.deadline_date));
+      const daysLeft = dateIso ? getDaysUntil(dateIso, todayIso) : null;
       return {
         id: `app-${app.id}`,
         title: app.title,
         subtitle: app.company
           ? `${app.company} · Application deadline`
           : "Application deadline",
-        dateIso: String(app.deadline_date).slice(0, 10),
+        dateIso,
         daysLeft,
         to: "/applications",
       };
     })
-    .filter((item) => !Number.isNaN(item.daysLeft) && item.daysLeft >= 0 && item.daysLeft <= 30);
+    .filter(
+      (item) =>
+        item.dateIso !== null &&
+        item.daysLeft !== null &&
+        item.daysLeft >= 0 &&
+        item.daysLeft <= 30
+    );
+}
+
+function formatRelativeTimestamp(isoTimestamp) {
+  if (!isoTimestamp) return "";
+  const ms = Date.parse(isoTimestamp);
+  if (Number.isNaN(ms)) return "";
+  const diffMin = Math.floor((Date.now() - ms) / 60000);
+  if (diffMin < 1) return "Just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDays = Math.floor(diffHr / 24);
+  if (diffDays < 30) return `${diffDays}d ago`;
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+  }).format(new Date(ms));
+}
+
+function buildRecentActivity({ applications, resumes, achievementsData }) {
+  const items = [];
+
+  for (const app of applications || []) {
+    const ts = app.updated_at || app.created_at;
+    const ms = ts ? Date.parse(ts) : NaN;
+    if (!Number.isNaN(ms)) {
+      items.push({
+        id: `act-app-${app.id}`,
+        title: app.title || "Job application",
+        meta: [app.company, app.status || "Saved"].filter(Boolean).join(" · "),
+        timestamp: ts,
+        ms,
+        icon: Briefcase,
+        tone: "is-blue",
+        to: "/applications",
+      });
+    }
+  }
+
+  for (const resume of resumes || []) {
+    const ts = resume.updated_at || resume.created_at;
+    const ms = ts ? Date.parse(ts) : NaN;
+    if (!Number.isNaN(ms)) {
+      items.push({
+        id: `act-res-${resume.id}`,
+        title: resume.title || "Saved resume",
+        meta: "Resume updated",
+        timestamp: ts,
+        ms,
+        icon: FileText,
+        tone: "is-lavender",
+        to: "/resume",
+      });
+    }
+  }
+
+  const unlockedList = Array.isArray(achievementsData?.achievements)
+    ? achievementsData.achievements.filter((a) => a.unlocked && a.unlocked_at)
+    : [];
+  for (const ach of unlockedList) {
+    const ms = Date.parse(ach.unlocked_at);
+    if (!Number.isNaN(ms)) {
+      items.push({
+        id: `act-ach-${ach.code || ach.id || ach.title}`,
+        title: ach.title || "Milestone unlocked",
+        meta: "Achievement unlocked",
+        timestamp: ach.unlocked_at,
+        ms,
+        icon: Award,
+        tone: "is-emerald",
+        to: "/achievements",
+      });
+    }
+  }
+
+  return items.sort((a, b) => b.ms - a.ms).slice(0, 4);
 }
 
 function Dashboard() {
@@ -216,13 +303,13 @@ function Dashboard() {
   const unlockedCount = achievementsData?.summary?.unlocked_count ?? null;
   const totalMilestones = achievementsData?.summary?.total_count ?? null;
 
-  // Combine real upcoming goal & application deadlines (shown ONLY when real reminders exist)
+  // Combine strictly validated upcoming goal & application deadlines
   const goalReminders = getUpcomingGoalDeadlines(goals, todayIso, 3).map(
-    ({ goal, daysLeft }) => ({
+    ({ goal, dateIso, daysLeft }) => ({
       id: `goal-${goal.id}`,
       title: goal.targetRole,
       subtitle: "Career goal target date",
-      dateIso: goal.targetDate,
+      dateIso,
       daysLeft,
       to: "/learning-roadmap",
     })
@@ -231,6 +318,10 @@ function Dashboard() {
   const upcomingReminders = [...goalReminders, ...appReminders]
     .sort((a, b) => a.daysLeft - b.daysLeft)
     .slice(0, 3);
+
+  const recentActivity = loading
+    ? []
+    : buildRecentActivity({ applications, resumes, achievementsData });
 
   // Determine one focused "Next Step" from real student data
   let nextStep = null;
@@ -321,7 +412,7 @@ function Dashboard() {
           ? `${applications.filter((a) => a.status !== "Saved").length} submitted`
           : "None tracked yet",
       icon: Briefcase,
-      tone: "is-lavender",
+      tone: "is-emerald",
       to: "/applications",
     },
     {
@@ -336,24 +427,31 @@ function Dashboard() {
           ? `${achievementsData.summary.completion_percent}% unlocked`
           : "View achievements",
       icon: Trophy,
-      tone: "is-blue",
+      tone: "is-amber",
       to: "/achievements",
     },
   ];
 
+  const hasSecondaryColumn = !loading && upcomingReminders.length > 0;
+
   return (
     <div className="min-dash">
-      {/* 1. Personalized Welcome & Compact Progress Summary */}
+      {/* 1. Personalized Welcome & Profile Completion */}
       <section className="min-dash-hero">
         <div className="min-dash-greeting">
-          <p className="eyebrow">CAREER OVERVIEW</p>
+          <div className="min-dash-hero-meta">
+            <p className="eyebrow">CAREER OVERVIEW</p>
+            {profile?.target_role && (
+              <span className="min-dash-role-pill">{profile.target_role}</span>
+            )}
+          </div>
           <h1>
             {greeting}, {studentName}
           </h1>
           <p className="min-dash-subtitle">
             {profile?.target_role
-              ? `Welcome back! Ready to make progress toward becoming a ${profile.target_role}?`
-              : "Welcome back! Ready to make progress toward your career goals?"}
+              ? `Track your skills, roadmap milestones, and applications toward becoming a ${profile.target_role}.`
+              : "Track your skills, roadmap milestones, and job readiness in one workspace."}
           </p>
         </div>
 
@@ -379,11 +477,20 @@ function Dashboard() {
             <span>
               {loading
                 ? "Syncing your overview..."
-                : `${completion.completedFields} of ${completion.totalFields} profile fields`}
+                : `${completion.completedFields} of ${completion.totalFields} fields complete`}
             </span>
-            {!loading && completion.percentage < 100 && (
-              <Link to="/profile">Update</Link>
-            )}
+            {!loading &&
+              (completion.percentage < 100 ? (
+                <Link to="/profile" className="min-dash-progress-link">
+                  Update
+                  <ArrowRight size={12} aria-hidden="true" />
+                </Link>
+              ) : (
+                <span className="min-dash-complete-badge">
+                  <CheckCircle2 size={12} aria-hidden="true" />
+                  Ready
+                </span>
+              ))}
           </div>
         </div>
       </section>
@@ -405,32 +512,33 @@ function Dashboard() {
         </div>
       )}
 
-      {/* 2. Essential Real-Data Metrics */}
+      {/* 2. Polished KPI Grid */}
       <section className="min-dash-stats" aria-label="Career statistics">
         {statItems.map((stat) => {
           const IconComponent = stat.icon;
           return (
             <Link key={stat.label} to={stat.to} className="min-dash-stat">
-              <span className={`min-dash-stat-icon ${stat.tone}`} aria-hidden="true">
-                <IconComponent size={18} />
-              </span>
-              <div className="min-dash-stat-body">
+              <div className="min-dash-stat-top">
                 <p>{stat.label}</p>
-                <h2>{stat.value}</h2>
+                <span className={`min-dash-stat-icon ${stat.tone}`} aria-hidden="true">
+                  <IconComponent size={16} />
+                </span>
+              </div>
+              <h2 className="min-dash-stat-value">{stat.value}</h2>
+              <div className="min-dash-stat-foot">
                 <span>{stat.meta}</span>
+                <ArrowUpRight size={14} className="min-dash-stat-arrow" aria-hidden="true" />
               </div>
             </Link>
           );
         })}
       </section>
 
-      {/* 3. Focused Action & Conditional Deadlines Row */}
+      {/* 3. Next Step & Upcoming Deadlines Row */}
       <section
-        className={`min-dash-focus-grid ${
-          upcomingReminders.length === 0 ? "is-single" : ""
-        }`}
+        className={`min-dash-focus-grid ${!hasSecondaryColumn ? "is-single" : ""}`}
       >
-        {/* Continue Where You Left Off / Next Step */}
+        {/* Next Step */}
         <article className="min-dash-card min-dash-next-card">
           {loading ? (
             <div className="min-dash-skeleton-block" aria-label="Loading next step">
@@ -440,16 +548,20 @@ function Dashboard() {
             </div>
           ) : nextStep ? (
             <>
-              <div className="min-dash-card-eyebrow">
-                <Compass size={14} aria-hidden="true" />
-                <span>{nextStep.eyebrow}</span>
+              <div className="min-dash-card-head">
+                <div className="min-dash-card-eyebrow">
+                  <Compass size={14} aria-hidden="true" />
+                  <span>{nextStep.eyebrow}</span>
+                </div>
               </div>
               <h2>{nextStep.title}</h2>
               <p>{nextStep.description}</p>
-              <Link to={nextStep.to} className="min-dash-primary-link">
-                {nextStep.cta}
-                <ArrowRight size={15} aria-hidden="true" />
-              </Link>
+              <div className="min-dash-next-actions">
+                <Link to={nextStep.to} className="min-dash-primary-link">
+                  {nextStep.cta}
+                  <ArrowRight size={15} aria-hidden="true" />
+                </Link>
+              </div>
             </>
           ) : (
             <div className="min-dash-done-state">
@@ -459,8 +571,8 @@ function Dashboard() {
           )}
         </article>
 
-        {/* Upcoming Deadlines — ONLY shown when real reminders exist */}
-        {!loading && upcomingReminders.length > 0 && (
+        {/* Upcoming Deadlines — ONLY shown when valid upcoming reminders exist */}
+        {hasSecondaryColumn && (
           <aside
             className="min-dash-card min-dash-reminders-card"
             aria-label="Upcoming deadlines"
@@ -476,26 +588,85 @@ function Dashboard() {
             </div>
 
             <ul className="min-dash-reminder-list">
-              {upcomingReminders.map((item) => (
-                <li key={item.id}>
-                  <Link to={item.to} className="min-dash-reminder-item">
-                    <div className="min-dash-reminder-days">
-                      <strong>{item.daysLeft}</strong>
-                      <span>{item.daysLeft === 1 ? "day" : "days"}</span>
-                    </div>
-                    <div className="min-dash-reminder-info">
-                      <strong>{item.title}</strong>
-                      <span>
-                        {item.subtitle} · {formatDisplayDate(item.dateIso)}
-                      </span>
-                    </div>
-                  </Link>
-                </li>
-              ))}
+              {upcomingReminders.map((item) => {
+                const urgencyClass =
+                  item.daysLeft <= 3
+                    ? "is-urgent"
+                    : item.daysLeft <= 14
+                    ? "is-soon"
+                    : "is-normal";
+                return (
+                  <li key={item.id}>
+                    <Link to={item.to} className="min-dash-reminder-item">
+                      <div className={`min-dash-reminder-days ${urgencyClass}`}>
+                        <strong>{item.daysLeft === 0 ? "Today" : item.daysLeft}</strong>
+                        <span>
+                          {item.daysLeft === 0
+                            ? "due"
+                            : item.daysLeft === 1
+                            ? "day"
+                            : "days"}
+                        </span>
+                      </div>
+                      <div className="min-dash-reminder-info">
+                        <strong>{item.title}</strong>
+                        <span>
+                          {item.subtitle} · {formatDisplayDate(item.dateIso)}
+                        </span>
+                      </div>
+                      <ArrowUpRight
+                        size={14}
+                        className="min-dash-row-arrow"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </aside>
         )}
       </section>
+
+      {/* 4. Recent Activity — rendered ONLY when real timestamped activity exists */}
+      {recentActivity.length > 0 && (
+        <section className="min-dash-card min-dash-activity-card" aria-label="Recent activity">
+          <div className="min-dash-card-head">
+            <div className="min-dash-card-eyebrow">
+              <Activity size={14} aria-hidden="true" />
+              <span>RECENT ACTIVITY</span>
+            </div>
+            <Link to="/applications" className="min-dash-subtle-link">
+              View tracker
+            </Link>
+          </div>
+
+          <ul className="min-dash-activity-grid">
+            {recentActivity.map((item) => {
+              const IconComponent = item.icon;
+              return (
+                <li key={item.id}>
+                  <Link to={item.to} className="min-dash-activity-item">
+                    <span
+                      className={`min-dash-activity-icon ${item.tone}`}
+                      aria-hidden="true"
+                    >
+                      <IconComponent size={15} />
+                    </span>
+                    <div className="min-dash-activity-body">
+                      <strong>{item.title}</strong>
+                      <span>{item.meta}</span>
+                    </div>
+                    <time className="min-dash-activity-time" dateTime={item.timestamp}>
+                      {formatRelativeTimestamp(item.timestamp)}
+                    </time>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bell, CheckCheck } from "lucide-react";
+import { Bell, CheckCheck, LogOut } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import {
   getMyNotifications,
@@ -27,6 +27,7 @@ function Topbar({
   activePage,
   brandName = "CareerMind",
   userInitial = "S",
+  sidebarId = "student-sidebar",
   onMenuToggle,
   isMenuOpen = false,
 }) {
@@ -245,13 +246,17 @@ function Topbar({
             onClick={onMenuToggle}
             aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={isMenuOpen}
-            aria-controls="student-sidebar"
+            aria-controls={sidebarId}
           >
-            <NavIcon name={isMenuOpen ? "close" : "menu"} size={20} />
+            <NavIcon name={isMenuOpen ? "close" : "menu"} size={18} />
           </button>
         )}
         <span className="topbar-breadcrumb">
-          {brandName} / <strong>{activePage}</strong>
+          <span className="topbar-brand-prefix">{brandName}</span>
+          <span className="topbar-brand-prefix topbar-breadcrumb-sep" aria-hidden="true">
+            /
+          </span>
+          <strong>{activePage}</strong>
         </span>
       </div>
 
@@ -369,8 +374,10 @@ function Topbar({
             className="logout-btn"
             onClick={handleLogout}
             disabled={loggingOut}
+            aria-label={loggingOut ? "Signing out" : "Logout"}
           >
-            {loggingOut ? "Signing out..." : "Logout"}
+            <LogOut size={14} aria-hidden="true" />
+            <span>{loggingOut ? "Signing out..." : "Logout"}</span>
           </button>
         )}
       </div>

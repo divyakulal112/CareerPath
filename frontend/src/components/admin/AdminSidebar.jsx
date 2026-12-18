@@ -34,18 +34,17 @@ function AdminSidebar({
     >
       <div className="sidebar-header admin-sidebar-header">
         <div className="admin-brand-wrap">
-          <h2 className="logo">
-            {isCollapsed ? (
-              <>
-                C<span>M.</span>
-              </>
-            ) : (
-              <>
+          <span className="sidebar-brand-mark" aria-hidden="true">
+            CM
+          </span>
+          {!isCollapsed && (
+            <>
+              <h2 className="logo">
                 Career<span>Mind.</span>
-              </>
-            )}
-          </h2>
-          {!isCollapsed && <span className="admin-portal-tag">Admin</span>}
+              </h2>
+              <span className="admin-portal-tag">Admin</span>
+            </>
+          )}
         </div>
 
         <button
@@ -56,9 +55,9 @@ function AdminSidebar({
           title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {isCollapsed ? (
-            <PanelLeftOpen size={17} aria-hidden="true" />
+            <PanelLeftOpen size={15} aria-hidden="true" />
           ) : (
-            <PanelLeftClose size={17} aria-hidden="true" />
+            <PanelLeftClose size={15} aria-hidden="true" />
           )}
         </button>
 
@@ -68,7 +67,7 @@ function AdminSidebar({
           onClick={onClose}
           aria-label="Close navigation menu"
         >
-          <X size={18} aria-hidden="true" />
+          <X size={16} aria-hidden="true" />
         </button>
       </div>
 
