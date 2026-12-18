@@ -3,6 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import hashlib
+import logging
 import threading
 import time
 from typing import Dict, Optional
@@ -10,7 +11,12 @@ from uuid import uuid4
 
 from fastapi import HTTPException, status
 
-from app.ai.providers.gemini_provider import GeminiAIProvider
+logger = logging.getLogger(__name__)
+
+from app.ai.providers.gemini_provider import (
+    MAX_RESUME_ATTEMPTS,
+    get_cached_gemini_provider,
+)
 from app.core.auth import AuthenticatedUser
 from app.core.config import Settings, get_settings
 from app.schemas.resume import (
@@ -30,9 +36,10 @@ from app.services.resume_service import (
 )
 
 MAX_STORED_JOBS = 100
-MAX_JOB_RUNTIME_SEC = 210  # Safety ceiling so no job can remain stuck in processing
+MAX_JOB_RUNTIME_SEC = 110  # Default safety ceiling (scales with configured AI_REQUEST_TIMEOUT_MS)
 
 _executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="resume-gemini")
+_storage_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="resume-storage")
 _jobs_lock = threading.Lock()
 _jobs: Dict[str, Dict] = {}
 _active_fingerprints: Dict[str, str] = {}
@@ -68,12 +75,16 @@ def _evict_old_jobs_locked() -> None:
 def _run_gemini_job(
     job_id: str,
     fingerprint: str,
+    user_id: str,
+    safe_name: str,
+    file_bytes: bytes,
     raw_text: str,
     target_role: Optional[str],
     api_key: str,
     model_name: str,
+    timeout_ms: int,
 ) -> None:
-    """Execute Gemini critique in a background worker thread and always finalize job state."""
+    """Execute Gemini critique (and private PDF storage upload) in a background worker thread."""
     with _jobs_lock:
         record = _jobs.get(job_id)
         if not record:
@@ -82,13 +93,24 @@ def _run_gemini_job(
         record["data"].started_at = _now_iso()
         if record["data"].result is not None:
             record["data"].result.gemini_analysis.status = "processing"
+    logger.info("resume_job_started job_id=%s model=%s timeout_ms=%d", job_id, model_name, timeout_ms)
 
     try:
-        provider = GeminiAIProvider(api_key=api_key, model=model_name)
+        # Upload PDF to private storage in a separate pool so it can never starve/deadlock _executor
+        storage_future = _storage_executor.submit(
+            _upload_pdf_to_private_storage, user_id, safe_name, file_bytes
+        )
+        provider = get_cached_gemini_provider(
+            api_key=api_key, model=model_name, timeout_ms=timeout_ms
+        )
         gemini_result = provider.analyze_resume(
             raw_text=raw_text,
             target_role=target_role,
         )
+        try:
+            storage_path, storage_saved = storage_future.result(timeout=5.0)
+        except Exception:
+            storage_path, storage_saved = None, False
 
         with _jobs_lock:
             record = _jobs.get(job_id)
@@ -97,6 +119,9 @@ def _run_gemini_job(
             total_ms = int((time.perf_counter() - record["created_perf"]) * 1000)
             result = record["data"].result
             if result is not None:
+                if storage_saved and storage_path:
+                    result.storage_path = storage_path
+                    result.storage_saved = True
                 result.gemini_analysis = gemini_result
                 result.ai_feedback_status = gemini_result.status
                 result.ai_feedback_note = (
@@ -104,13 +129,21 @@ def _run_gemini_job(
                     if gemini_result.status == "succeeded"
                     else (gemini_result.error_message or "Google Gemini analysis failed.")
                 )
-            record["data"].status = "completed"
+            terminal_status = "failed" if gemini_result.status == "failed" else "completed"
+            record["data"].status = terminal_status
             record["data"].completed_at = _now_iso()
             record["data"].gemini_duration_ms = gemini_result.duration_ms
             record["data"].total_duration_ms = total_ms
             record["data"].error_message = (
                 gemini_result.error_message if gemini_result.status == "failed" else None
             )
+        logger.info(
+            "resume_job_finished job_id=%s status=%s gemini_status=%s total_ms=%d",
+            job_id,
+            terminal_status,
+            gemini_result.status,
+            total_ms,
+        )
     except BaseException as exc:
         with _jobs_lock:
             record = _jobs.get(job_id)
@@ -181,13 +214,15 @@ def create_analysis_job(
     )
 
     safe_name = _sanitize_filename(file_name or "resume.pdf")
-    storage_path, storage_saved = _upload_pdf_to_private_storage(
-        current_user.id, safe_name, file_bytes
-    )
 
     provider_name = (active_settings.ai_provider or "").strip().lower()
     api_key = (active_settings.ai_api_key or "").strip()
     model_name = (active_settings.ai_model or "gemini-3.8-flash").strip()
+    timeout_ms = active_settings.ai_request_timeout_ms
+    max_runtime_sec = max(
+        MAX_JOB_RUNTIME_SEC,
+        int((timeout_ms / 1000.0) * MAX_RESUME_ATTEMPTS + 20),
+    )
 
     job_id = str(uuid4())
     created_at = _now_iso()
@@ -201,8 +236,8 @@ def create_analysis_job(
         )
         initial_result = ResumeAnalysisResult(
             file_name=safe_name,
-            storage_path=storage_path,
-            storage_saved=storage_saved,
+            storage_path=None,
+            storage_saved=False,
             extracted_data=extracted,
             missing_sections=missing_sections,
             unclear_items=unclear_items,
@@ -225,7 +260,9 @@ def create_analysis_job(
         with _jobs_lock:
             _jobs[job_id] = {
                 "user_id": current_user.id,
+                "fingerprint": fingerprint,
                 "created_perf": created_perf,
+                "max_runtime_sec": max_runtime_sec,
                 "data": job_data,
             }
             _active_fingerprints[fingerprint] = job_id
@@ -234,12 +271,20 @@ def create_analysis_job(
             _run_gemini_job,
             job_id,
             fingerprint,
+            current_user.id,
+            safe_name,
+            file_bytes,
             raw_text,
             target_role,
             api_key,
             model_name,
+            timeout_ms,
         )
         return job_data.model_copy(deep=True)
+
+    storage_path, storage_saved = _upload_pdf_to_private_storage(
+        current_user.id, safe_name, file_bytes
+    )
 
     # Gemini is not configured — complete immediately with deterministic checks
     err_msg = (
@@ -308,19 +353,29 @@ def get_analysis_job(
         # Safety ceiling so a job can never stay stuck in queued/processing
         if record["data"].status in {"queued", "processing"}:
             elapsed_sec = time.perf_counter() - record["created_perf"]
-            if elapsed_sec > MAX_JOB_RUNTIME_SEC:
+            job_max_runtime = record.get("max_runtime_sec", MAX_JOB_RUNTIME_SEC)
+            if elapsed_sec > job_max_runtime:
                 timeout_msg = (
                     "Background Gemini analysis exceeded the maximum wait time. "
-                    "Deterministic PyMuPDF checks remain available below."
+                    "Deterministic PyMuPDF checks remain available below—please click Retry."
                 )
                 record["data"].status = "failed"
                 record["data"].completed_at = _now_iso()
                 record["data"].total_duration_ms = int(elapsed_sec * 1000)
                 record["data"].error_message = timeout_msg
+                fp = record.get("fingerprint")
+                if fp and _active_fingerprints.get(fp) == job_id:
+                    _active_fingerprints.pop(fp, None)
                 if record["data"].result is not None:
                     record["data"].result.gemini_analysis.status = "failed"
                     record["data"].result.gemini_analysis.error_message = timeout_msg
                     record["data"].result.ai_feedback_status = "failed"
                     record["data"].result.ai_feedback_note = timeout_msg
+                logger.warning(
+                    "resume_job_timeout_enforced job_id=%s elapsed_sec=%.1f max_runtime_sec=%d",
+                    job_id,
+                    elapsed_sec,
+                    job_max_runtime,
+                )
 
         return record["data"].model_copy(deep=True)

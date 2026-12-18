@@ -14,6 +14,7 @@ import {
   Mail,
   PenLine,
   Phone,
+  RefreshCw,
   ShieldAlert,
   Sparkles,
   Target,
@@ -24,10 +25,28 @@ import {
 import { formatShortDate } from "../../utils/resumeHelpers";
 import CareerMatcher from "./CareerMatcher";
 
-function GeminiAnalysisSection({ gemini }) {
+function GeminiAnalysisSection({
+  gemini,
+  analyzing,
+  analysisStage,
+  analysisElapsedSec,
+  canRetryAnalysis,
+  onRetryAnalysis,
+}) {
   const status = gemini?.status || "unconfigured";
   const critique = gemini?.critique || null;
   const isInProgress = status === "queued" || status === "processing";
+
+  const progressHeading =
+    analysisStage === "queued" || status === "queued"
+      ? "PDF extracted — queued for Google Gemini analysis"
+      : "Google Gemini is analyzing your resume";
+  const progressSubtext =
+    analysisElapsedSec >= 20
+      ? `Still reviewing project evidence, weak statements, and role fit (${analysisElapsedSec}s elapsed). Deterministic PyMuPDF structural checks are ready below.`
+      : analysisElapsedSec > 0
+      ? `Reviewing project evidence, weak statements, and role suitability (${analysisElapsedSec}s elapsed). Deterministic PyMuPDF structural checks are already available below.`
+      : "Reviewing project evidence, weak statements, and role suitability. Deterministic PyMuPDF structural checks are already available below.";
 
   return (
     <section className="rm-card rm-gemini-section" aria-label="Gemini AI Career Analysis">
@@ -59,7 +78,9 @@ function GeminiAnalysisSection({ gemini }) {
           {status === "succeeded"
             ? `Gemini Succeeded (${gemini.model || "gemini"})`
             : isInProgress
-            ? `Analyzing in background (${gemini.model || "gemini"})...`
+            ? analysisElapsedSec > 0
+              ? `Analyzing (${analysisElapsedSec}s)...`
+              : `Analyzing (${gemini.model || "gemini"})...`
             : status === "failed"
             ? "Gemini Analysis Failed"
             : "Gemini Not Configured"}
@@ -70,18 +91,14 @@ function GeminiAnalysisSection({ gemini }) {
         <div className="rm-gemini-fallback is-processing" role="status" aria-live="polite">
           <Loader2 size={20} className="rm-spin" />
           <div>
-            <strong>Google Gemini is analyzing your resume in the background</strong>
-            <p>
-              Checking project evidence, weak statements, and role suitability.
-              Deterministic PyMuPDF structural checks are already available below—this
-              section will update automatically when Gemini finishes.
-            </p>
+            <strong>{progressHeading}</strong>
+            <p>{progressSubtext}</p>
           </div>
         </div>
       ) : status !== "succeeded" || !critique ? (
         <div className={`rm-gemini-fallback ${status === "failed" ? "is-failed" : ""}`}>
           {status === "failed" ? <XCircle size={18} /> : <ShieldAlert size={18} />}
-          <div>
+          <div style={{ flex: 1 }}>
             <strong>
               {status === "failed"
                 ? "Google Gemini could not complete this analysis"
@@ -91,6 +108,19 @@ function GeminiAnalysisSection({ gemini }) {
               {gemini?.error_message ||
                 "Configure AI_PROVIDER=gemini, AI_API_KEY, and AI_MODEL in backend/.env to enable contextual Gemini analysis."}
             </p>
+            {status === "failed" && canRetryAnalysis && onRetryAnalysis && (
+              <div style={{ marginTop: "10px" }}>
+                <button
+                  type="button"
+                  className="rm-btn rm-btn-secondary rm-btn-sm"
+                  onClick={onRetryAnalysis}
+                  disabled={analyzing}
+                >
+                  <RefreshCw size={14} />
+                  Retry Gemini Analysis
+                </button>
+              </div>
+            )}
           </div>
         </div>
       ) : (
@@ -295,6 +325,11 @@ function ResumeAnalyzer({
   matchResult,
   savingAnalysis,
   matchingRole,
+  analyzing,
+  analysisStage,
+  analysisElapsedSec,
+  canRetryAnalysis,
+  onRetryAnalysis,
   onSaveAnalysis,
   onSelectSavedAnalysis,
   onDeleteSavedAnalysis,
@@ -374,7 +409,14 @@ function ResumeAnalyzer({
           </section>
 
           {/* SECTION B: GEMINI AI CAREER ANALYSIS */}
-          <GeminiAnalysisSection gemini={geminiBlock} />
+          <GeminiAnalysisSection
+            gemini={geminiBlock}
+            analyzing={analyzing}
+            analysisStage={analysisStage}
+            analysisElapsedSec={analysisElapsedSec}
+            canRetryAnalysis={canRetryAnalysis}
+            onRetryAnalysis={onRetryAnalysis}
+          />
 
           {/* SECTION A: STRUCTURAL RESUME CHECKS (Deterministic PyMuPDF) */}
           <div className="rm-section-banner-label">

@@ -173,10 +173,16 @@ async def start_resume_analysis_job(
 @router.get("/analyze/jobs/{job_id}", response_model=ResumeAnalysisJobResponse)
 def poll_resume_analysis_job(
     job_id: UUID,
+    response: Response,
     current_user: AuthenticatedUser = Depends(require_student),
 ) -> ResumeAnalysisJobResponse:
     """Poll status and retrieve results for an owned background resume analysis job."""
     job = get_analysis_job(current_user, str(job_id))
+    response.headers["Cache-Control"] = "no-store"
+    if job.status in {"queued", "processing"}:
+        response.status_code = status.HTTP_202_ACCEPTED
+    else:
+        response.status_code = status.HTTP_200_OK
     return ResumeAnalysisJobResponse(
         message=f"Analysis job status: {job.status}",
         data=job,

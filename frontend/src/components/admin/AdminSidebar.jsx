@@ -2,9 +2,7 @@ import { NavLink } from "react-router-dom";
 import {
   Briefcase,
   CalendarDays,
-  FileBarChart2,
   LayoutDashboard,
-  Megaphone,
   PanelLeftClose,
   PanelLeftOpen,
   Users,
@@ -17,8 +15,6 @@ const ADMIN_ICONS = {
   students: Users,
   placements: Briefcase,
   training: CalendarDays,
-  announcements: Megaphone,
-  reports: FileBarChart2,
 };
 
 function AdminSidebar({

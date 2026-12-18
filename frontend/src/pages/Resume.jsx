@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -65,9 +65,13 @@ function Resume() {
   const [latestAnalysis, setLatestAnalysis] = useState(null);
   const [analyzingPdf, setAnalyzingPdf] = useState(false);
   const [activeJobId, setActiveJobId] = useState(null);
+  const [analysisStage, setAnalysisStage] = useState(null);
+  const [analysisElapsedSec, setAnalysisElapsedSec] = useState(0);
+  const [lastAnalysisInput, setLastAnalysisInput] = useState(null);
   const [savingAnalysis, setSavingAnalysis] = useState(false);
   const [matchResult, setMatchResult] = useState(null);
   const [matchingRole, setMatchingRole] = useState(false);
+  const submittingAnalysisRef = useRef(false);
 
   useEffect(() => {
     if (!accessToken) {
@@ -230,6 +234,20 @@ function Resume() {
     }
   }
 
+  const isAnalysisRunning = analyzingPdf || Boolean(activeJobId);
+
+  useEffect(() => {
+    if (!isAnalysisRunning) {
+      return undefined;
+    }
+    const startedAt = Date.now();
+    setAnalysisElapsedSec(0);
+    const intervalId = window.setInterval(() => {
+      setAnalysisElapsedSec(Math.floor((Date.now() - startedAt) / 1000));
+    }, 1000);
+    return () => window.clearInterval(intervalId);
+  }, [isAnalysisRunning]);
+
   useEffect(() => {
     if (!activeJobId || !accessToken) {
       return undefined;
@@ -238,13 +256,56 @@ function Resume() {
     const controller = new AbortController();
     let cancelled = false;
     let timerId = null;
+    let pollCount = 0;
+    let consecutiveErrors = 0;
+    const pollStartedAt = Date.now();
+    const MAX_POLL_WAIT_MS = 120_000;
+    const MAX_TRANSIENT_POLL_ERRORS = 3;
+
+    function nextPollDelayMs(count) {
+      if (count <= 5) return 1500;
+      if (count <= 15) return 2500;
+      return 3500;
+    }
+
+    function markPollingFailed(errMsg) {
+      setActiveJobId(null);
+      setAnalysisStage("failed");
+      setStatusMessage("");
+      setPageError(errMsg);
+      setLatestAnalysis((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          ai_feedback_status: "failed",
+          ai_feedback_note: errMsg,
+          gemini_analysis: {
+            ...(prev.gemini_analysis || { provider: "gemini" }),
+            status: "failed",
+            error_message: errMsg,
+          },
+        };
+      });
+    }
 
     async function pollJob() {
+      if (cancelled) return;
+
+      if (Date.now() - pollStartedAt > MAX_POLL_WAIT_MS) {
+        markPollingFailed(
+          "Resume analysis timed out waiting for Google Gemini. Deterministic PyMuPDF checks remain available below—please click Retry."
+        );
+        return;
+      }
+
       try {
+        pollCount += 1;
         const job = await getResumeAnalysisJob(activeJobId, accessToken, {
           signal: controller.signal,
+          timeoutMs: 12000,
         });
         if (cancelled) return;
+        consecutiveErrors = 0;
 
         if (job.result) {
           setLatestAnalysis(job.result);
@@ -253,42 +314,68 @@ function Resume() {
           }
         }
 
+        if (job.status === "queued" || job.status === "processing") {
+          setAnalysisStage(job.status);
+          timerId = window.setTimeout(pollJob, nextPollDelayMs(pollCount));
+          return;
+        }
+
         if (job.status === "completed") {
           setActiveJobId(null);
           const geminiStatus = job.result?.gemini_analysis?.status;
           if (geminiStatus === "succeeded") {
+            setAnalysisStage("completed");
+            setPageError("");
             setStatusMessage("Google Gemini resume analysis completed.");
           } else if (geminiStatus === "failed") {
-            setStatusMessage(
-              "Structural PyMuPDF checks are ready. Google Gemini could not complete the AI critique."
+            setAnalysisStage("failed");
+            setStatusMessage("");
+            setPageError(
+              job.result?.gemini_analysis?.error_message ||
+                job.error_message ||
+                "Google Gemini could not complete the AI critique. Structural PyMuPDF checks remain available below."
             );
           } else {
+            setAnalysisStage("completed");
             setStatusMessage("Resume analysis completed.");
           }
           return;
         }
 
         if (job.status === "failed") {
-          setActiveJobId(null);
-          setPageError(
+          const failureMsg =
             job.error_message ||
-              "Background Gemini analysis failed. Structural PyMuPDF checks remain available."
-          );
+            job.result?.gemini_analysis?.error_message ||
+            "Background Gemini analysis failed. Structural PyMuPDF checks remain available below.";
+          markPollingFailed(failureMsg);
           return;
         }
 
-        timerId = window.setTimeout(pollJob, 2500);
+        // Stop polling on any unrecognized status so the client never loops forever
+        markPollingFailed(
+          `Unexpected resume analysis job status (${String(job.status || "unknown")}). Please click Retry.`
+        );
       } catch (err) {
-        if (!cancelled && err.name !== "AbortError") {
-          setActiveJobId(null);
-          setPageError(
-            err.message || "Lost connection while checking resume analysis status."
-          );
+        if (cancelled || err.name === "AbortError") {
+          return;
         }
+        const isTerminalHttp =
+          err.status === 401 || err.status === 403 || err.status === 404;
+        consecutiveErrors += 1;
+
+        if (!isTerminalHttp && consecutiveErrors < MAX_TRANSIENT_POLL_ERRORS) {
+          timerId = window.setTimeout(pollJob, 2000);
+          return;
+        }
+
+        markPollingFailed(
+          err.message ||
+            "Lost connection while checking resume analysis status. Please click Retry."
+        );
       }
     }
 
-    timerId = window.setTimeout(pollJob, 2000);
+    timerId = window.setTimeout(pollJob, 1000);
 
     return () => {
       cancelled = true;
@@ -298,13 +385,20 @@ function Resume() {
   }, [activeJobId, accessToken]);
 
   async function handleAnalyzePdf(file, targetRole) {
-    if (!accessToken || analyzingPdf || activeJobId) return;
+    if (!accessToken || submittingAnalysisRef.current || analyzingPdf || activeJobId) {
+      return;
+    }
+    submittingAnalysisRef.current = true;
+    setLastAnalysisInput({ file, targetRole: targetRole || "" });
     setAnalyzingPdf(true);
+    setAnalysisStage("uploading");
     setPageError("");
     setStatusMessage("");
 
     try {
-      const job = await startResumeAnalysisJob(file, targetRole, accessToken);
+      const job = await startResumeAnalysisJob(file, targetRole, accessToken, {
+        timeoutMs: 20000,
+      });
       if (job.result) {
         setLatestAnalysis(job.result);
         if (job.result.career_match) {
@@ -313,24 +407,35 @@ function Resume() {
       }
 
       if (job.status === "queued" || job.status === "processing") {
+        setAnalysisStage(job.status);
         setActiveJobId(job.job_id);
         setStatusMessage(
           job.deduplicated
             ? "An analysis for this resume is already running in the background."
-            : "PDF extracted with PyMuPDF. Gemini AI critique is running in the background..."
+            : "PDF extracted with PyMuPDF. Google Gemini is analyzing your resume..."
         );
       } else if (job.status === "failed") {
+        setAnalysisStage("failed");
         setPageError(
           job.error_message || "Resume analysis could not be completed."
         );
       } else {
+        setAnalysisStage("completed");
         setStatusMessage("Resume analysis completed.");
       }
     } catch (err) {
-      setPageError(err.message || "Unable to start PDF resume analysis.");
+      setAnalysisStage("failed");
+      const errMsg = err.message || "Unable to start PDF resume analysis.";
+      setPageError(errMsg);
     } finally {
       setAnalyzingPdf(false);
+      submittingAnalysisRef.current = false;
     }
+  }
+
+  function handleRetryAnalysis() {
+    if (!lastAnalysisInput?.file || isAnalysisRunning) return;
+    handleAnalyzePdf(lastAnalysisInput.file, lastAnalysisInput.targetRole);
   }
 
   async function handleSaveAnalysis() {
@@ -463,7 +568,8 @@ function Resume() {
         savedAnalysesCount={savedAnalyses.length}
         activeTemplate={template}
         latestAnalysis={latestAnalysis}
-        analyzing={analyzingPdf || Boolean(activeJobId)}
+        analyzing={isAnalysisRunning}
+        analysisStage={analysisStage}
         onAnalyzePdf={handleAnalyzePdf}
         onOpenAnalyzerTab={() => setActiveTab("analyzer")}
       />
@@ -478,10 +584,19 @@ function Resume() {
           <button
             type="button"
             className="rm-btn rm-btn-secondary rm-btn-sm"
-            onClick={() => setReloadNonce((n) => n + 1)}
+            disabled={isAnalysisRunning}
+            onClick={() => {
+              if (analysisStage === "failed" && lastAnalysisInput?.file) {
+                handleRetryAnalysis();
+              } else {
+                setReloadNonce((n) => n + 1);
+              }
+            }}
           >
             <RefreshCw size={14} />
-            Retry
+            {analysisStage === "failed" && lastAnalysisInput?.file
+              ? "Retry Analysis"
+              : "Retry"}
           </button>
         </div>
       )}
@@ -551,6 +666,11 @@ function Resume() {
           matchResult={matchResult}
           savingAnalysis={savingAnalysis}
           matchingRole={matchingRole}
+          analyzing={isAnalysisRunning}
+          analysisStage={analysisStage}
+          analysisElapsedSec={analysisElapsedSec}
+          canRetryAnalysis={Boolean(lastAnalysisInput?.file)}
+          onRetryAnalysis={handleRetryAnalysis}
           onSaveAnalysis={handleSaveAnalysis}
           onSelectSavedAnalysis={handleSelectSavedAnalysis}
           onDeleteSavedAnalysis={handleDeleteSavedAnalysis}

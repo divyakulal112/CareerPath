@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from fastapi import HTTPException, status
 
-from app.ai.providers.gemini_provider import GeminiAIProvider
+from app.ai.providers.gemini_provider import get_cached_gemini_provider
 from app.core.auth import AuthenticatedUser
 from app.core.config import Settings, get_settings
 from app.database import supabase
@@ -357,7 +357,11 @@ def analyze_uploaded_pdf(
     model_name = (active_settings.ai_model or "gemini-3.5-flash-lite").strip()
 
     if provider_name == "gemini" and api_key:
-        gemini_provider = GeminiAIProvider(api_key=api_key, model=model_name)
+        gemini_provider = get_cached_gemini_provider(
+            api_key=api_key,
+            model=model_name,
+            timeout_ms=active_settings.ai_request_timeout_ms,
+        )
         gemini_analysis = gemini_provider.analyze_resume(
             raw_text=raw_text,
             target_role=target_role,

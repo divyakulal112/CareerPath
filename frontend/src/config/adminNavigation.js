@@ -36,20 +36,4 @@ export const ADMIN_NAV_ITEMS = [
     description:
       "Coordinate workshops, mock-interview drives, and pre-placement training schedules.",
   },
-  {
-    id: "announcements",
-    label: "Announcements & Notifications",
-    path: "/admin/announcements",
-    icon: "announcements",
-    description:
-      "Publish campus placement notices, deadline alerts, and cohort announcements.",
-  },
-  {
-    id: "reports",
-    label: "Reports & Exports",
-    path: "/admin/reports",
-    icon: "reports",
-    description:
-      "Generate placement readiness summaries and export structured institutional reports.",
-  },
 ];

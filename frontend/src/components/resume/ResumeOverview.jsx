@@ -19,6 +19,7 @@ function ResumeOverview({
   activeTemplate,
   latestAnalysis,
   analyzing,
+  analysisStage,
   onAnalyzePdf,
   onOpenAnalyzerTab,
 }) {
@@ -63,6 +64,7 @@ function ResumeOverview({
   }
 
   async function handleAnalyzeClick() {
+    if (analyzing) return;
     const error = validatePdfFile(selectedFile);
     if (error) {
       setFileError(error);
@@ -76,7 +78,11 @@ function ResumeOverview({
   const uploadedFileName =
     selectedFile?.name || latestAnalysis?.file_name || null;
   const uploadStatusLabel = analyzing
-    ? "Extracting PDF with PyMuPDF..."
+    ? analysisStage === "uploading"
+      ? "Uploading & extracting PDF..."
+      : analysisStage === "queued"
+      ? "PDF extracted • Queued for Gemini..."
+      : "Gemini AI analyzing resume..."
     : selectedFile
     ? `Ready to analyze (${(selectedFile.size / 1024).toFixed(1)} KB)`
     : latestAnalysis
@@ -118,11 +124,14 @@ function ResumeOverview({
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
+          onClick={() => {
+            if (!analyzing) fileInputRef.current?.click();
+          }}
           role="button"
-          tabIndex={0}
+          tabIndex={analyzing ? -1 : 0}
+          aria-disabled={analyzing}
           onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
+            if (!analyzing && (e.key === "Enter" || e.key === " ")) {
               e.preventDefault();
               fileInputRef.current?.click();
             }
@@ -133,6 +142,7 @@ function ResumeOverview({
             type="file"
             accept=".pdf,application/pdf"
             className="rm-hidden-input"
+            disabled={analyzing}
             onChange={handleFileInputChange}
           />
           <div className="rm-dropzone-icon">
@@ -182,6 +192,7 @@ function ResumeOverview({
             <button
               type="button"
               className="rm-btn rm-btn-secondary"
+              disabled={analyzing}
               onClick={() => fileInputRef.current?.click()}
             >
               <Upload size={15} />

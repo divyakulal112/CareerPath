@@ -573,46 +573,114 @@ export async function deleteResumeAnalysis(analysisId, accessToken) {
 }
 
 
-export async function startResumeAnalysisJob(file, targetRole, accessToken) {
+function createTimeoutSignal(timeoutMs, externalSignal) {
+  const controller = new AbortController();
+  const timerId = window.setTimeout(() => {
+    controller.abort(new DOMException("Request timed out", "TimeoutError"));
+  }, timeoutMs);
+
+  const onExternalAbort = () => {
+    window.clearTimeout(timerId);
+    controller.abort(externalSignal?.reason);
+  };
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      onExternalAbort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      window.clearTimeout(timerId);
+      if (externalSignal) {
+        externalSignal.removeEventListener("abort", onExternalAbort);
+      }
+    },
+  };
+}
+
+export async function startResumeAnalysisJob(
+  file,
+  targetRole,
+  accessToken,
+  options = {}
+) {
   const formData = new FormData();
   formData.append("file", file);
   if (targetRole && targetRole.trim()) {
     formData.append("target_role", targetRole.trim());
   }
 
-  const response = await authenticatedFetch("/api/resumes/analyze-async", {
-    method: "POST",
-    body: formData,
-    accessToken,
-  });
+  const { signal, cleanup } = createTimeoutSignal(
+    options.timeoutMs ?? 20000,
+    options.signal
+  );
 
-  if (!response.ok) {
-    throw new Error(
-      await parseErrorMessage(response, "Failed to start PDF resume analysis.")
-    );
+  try {
+    const response = await authenticatedFetch("/api/resumes/analyze-async", {
+      method: "POST",
+      body: formData,
+      accessToken,
+      signal,
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        await parseErrorMessage(response, "Failed to start PDF resume analysis.")
+      );
+    }
+
+    const result = await response.json();
+    return result.data;
+  } catch (err) {
+    if (err?.name === "TimeoutError" || (err?.name === "AbortError" && !options.signal?.aborted)) {
+      throw new Error("PDF upload timed out. Please check your connection and try again.");
+    }
+    throw err;
+  } finally {
+    cleanup();
   }
-
-  const result = await response.json();
-  return result.data;
 }
 
 export async function getResumeAnalysisJob(jobId, accessToken, options = {}) {
-  const response = await authenticatedFetch(
-    `/api/resumes/analyze/jobs/${jobId}`,
-    {
-      accessToken,
-      signal: options.signal,
-    }
+  const { signal, cleanup } = createTimeoutSignal(
+    options.timeoutMs ?? 12000,
+    options.signal
   );
 
-  if (!response.ok) {
-    throw new Error(
-      await parseErrorMessage(response, "Failed to check resume analysis status.")
+  try {
+    const response = await authenticatedFetch(
+      `/api/resumes/analyze/jobs/${jobId}`,
+      {
+        accessToken,
+        signal,
+      }
     );
-  }
 
-  const result = await response.json();
-  return result.data;
+    if (!response.ok) {
+      const error = new Error(
+        await parseErrorMessage(response, "Failed to check resume analysis status.")
+      );
+      error.status = response.status;
+      throw error;
+    }
+
+    const result = await response.json();
+    return result.data;
+  } catch (err) {
+    if (err?.name === "TimeoutError" || (err?.name === "AbortError" && !options.signal?.aborted)) {
+      const timeoutErr = new Error("Status check timed out while waiting for the backend.");
+      timeoutErr.isTransient = true;
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    cleanup();
+  }
 }
 
 

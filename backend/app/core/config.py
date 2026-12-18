@@ -12,10 +12,11 @@ DEFAULT_ENV_FILE = BACKEND_DIR / ".env"
 
 
 def load_dotenv_file(env_path: Path = DEFAULT_ENV_FILE) -> None:
-    """Load key=value pairs from a local .env file without overriding existing env vars."""
+    """Load key=value pairs from a local .env file without overriding pre-existing OS env vars."""
     if not env_path.is_file():
         return
 
+    parsed_from_file: dict[str, str] = {}
     for raw_line in env_path.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
         if not line or line.startswith("#") or "=" not in line:
@@ -25,7 +26,11 @@ def load_dotenv_file(env_path: Path = DEFAULT_ENV_FILE) -> None:
         key = key.strip()
         value = value.strip().strip('"').strip("'")
         if key:
-            os.environ.setdefault(key, value)
+            # Later entries in the same .env file override earlier duplicates
+            parsed_from_file[key] = value
+
+    for key, value in parsed_from_file.items():
+        os.environ.setdefault(key, value)
 
 
 def _parse_bool(value: str | None, default: bool) -> bool:
@@ -58,6 +63,14 @@ class Settings(BaseModel):
     ai_provider: str = Field(default="")
     ai_api_key: str = Field(default="", repr=False)
     ai_model: str = Field(default="gemini-3.5-flash-lite")
+    ai_request_timeout_ms: int = Field(default=45000)
+
+    @field_validator("ai_request_timeout_ms")
+    @classmethod
+    def validate_ai_request_timeout_ms(cls, value: int) -> int:
+        if not 5000 <= value <= 180000:
+            raise ValueError("AI_REQUEST_TIMEOUT_MS must be between 5000 and 180000.")
+        return value
 
     @field_validator("port")
     @classmethod
@@ -78,6 +91,12 @@ def get_settings() -> Settings:
     except ValueError as exc:
         raise ValueError(f"Invalid PORT environment variable: {port_raw!r}") from exc
 
+    timeout_raw = os.getenv("AI_REQUEST_TIMEOUT_MS", "45000").strip()
+    try:
+        ai_request_timeout_ms = int(timeout_raw) if timeout_raw else 45000
+    except ValueError:
+        ai_request_timeout_ms = 45000
+
     return Settings(
         app_name=os.getenv("APP_NAME", "CareerMind API"),
         app_description=os.getenv(
@@ -92,4 +111,5 @@ def get_settings() -> Settings:
         ai_provider=os.getenv("AI_PROVIDER", "").strip(),
         ai_api_key=os.getenv("AI_API_KEY", "").strip(),
         ai_model=os.getenv("AI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
+        ai_request_timeout_ms=ai_request_timeout_ms,
     )

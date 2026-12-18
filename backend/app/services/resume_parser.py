@@ -174,6 +174,9 @@ SECTION_HEADING_PATTERNS: List[Tuple[str, re.Pattern[str]]] = [
 ]
 
 
+MAX_RESUME_PAGES = 10
+
+
 def extract_text_from_pdf(file_bytes: bytes) -> Tuple[str, int]:
     """Extract readable text and page count from a PDF using PyMuPDF."""
     if not file_bytes or not file_bytes.startswith(b"%PDF-"):
@@ -192,11 +195,48 @@ def extract_text_from_pdf(file_bytes: bytes) -> Tuple[str, int]:
             raise ValueError("Encrypted or password-protected PDFs cannot be analyzed.")
 
         page_count = doc.page_count
-        pages_text = [page.get_text("text") for page in doc]
+        pages_to_read = min(page_count, MAX_RESUME_PAGES)
+        pages_text = []
+        for idx in range(pages_to_read):
+            page_text = doc[idx].get_text("text")
+            if page_text and page_text.strip():
+                pages_text.append(page_text.strip())
         full_text = "\n".join(pages_text).strip()
         return full_text, page_count
     finally:
         doc.close()
+
+
+def prepare_resume_text_for_llm(raw_text: str, max_chars: int = 6000) -> str:
+    """Compact extracted resume text by stripping redundant whitespace/footers before sending to Gemini."""
+    if not raw_text:
+        return ""
+
+    cleaned_lines: List[str] = []
+    blank_run = 0
+    for raw_line in raw_text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        line = re.sub(r"[ \t]+", " ", raw_line).strip()
+        if not line:
+            blank_run += 1
+            if blank_run <= 1 and cleaned_lines:
+                cleaned_lines.append("")
+            continue
+        # Drop standalone page-number footers like "Page 1 of 2" or "1 / 2"
+        if re.fullmatch(r"(?:page\s*)?\d+\s*(?:of|/)\s*\d+", line, flags=re.IGNORECASE):
+            continue
+        blank_run = 0
+        cleaned_lines.append(line)
+
+    compacted = "\n".join(cleaned_lines).strip()
+    if len(compacted) <= max_chars:
+        return compacted
+
+    # Truncate cleanly on a line/word boundary so the model doesn't receive a broken token
+    cutoff = compacted[:max_chars]
+    last_nl = cutoff.rfind("\n")
+    if last_nl > int(max_chars * 0.8):
+        return cutoff[:last_nl].strip()
+    return cutoff.rsplit(" ", 1)[0].strip()
 
 
 def _extract_contact(raw_text: str) -> ExtractedContact:

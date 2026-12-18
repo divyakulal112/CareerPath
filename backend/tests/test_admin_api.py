@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
-import fitz
+import pymupdf
 
 from app.core.auth import AuthenticatedUser, get_current_user
 from app.main import app
@@ -95,7 +95,7 @@ SAMPLE_PDF_PATH = "user-student-1/abc_aarav_resume.pdf"
 
 
 def _build_real_two_page_pdf() -> bytes:
-    doc = fitz.open()
+    doc = pymupdf.open()
     p1 = doc.new_page()
     p1.insert_text((72, 72), "Aarav Mehta - Resume Page 1")
     p2 = doc.new_page()

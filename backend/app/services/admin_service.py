@@ -7,7 +7,7 @@ import re
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from fastapi import HTTPException, status
-import fitz
+import pymupdf
 
 from app.database import supabase
 from app.schemas.resume import ResumeContent
@@ -754,7 +754,7 @@ def get_admin_student_resume_pdf_meta(
         record_kind=record_kind,
     )
     try:
-        with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+        with pymupdf.open(stream=pdf_bytes, filetype="pdf") as doc:
             page_count = max(1, doc.page_count)
     except Exception as exc:
         raise HTTPException(
@@ -783,7 +783,7 @@ def render_admin_student_resume_page_png(
     )
     clamped_zoom = max(0.5, min(float(zoom), 2.5))
     try:
-        with fitz.open(stream=pdf_bytes, filetype="pdf") as doc:
+        with pymupdf.open(stream=pdf_bytes, filetype="pdf") as doc:
             if page_number < 1 or page_number > doc.page_count:
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
@@ -792,7 +792,7 @@ def render_admin_student_resume_page_png(
             page = doc[page_number - 1]
             # Render at 1.5x base DPI * zoom for crisp readability
             scale = 1.5 * clamped_zoom
-            pix = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
+            pix = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False)
             return pix.tobytes("png")
     except HTTPException:
         raise

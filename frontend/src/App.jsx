@@ -27,8 +27,6 @@ import AdminLayout from "./components/admin/AdminLayout";
 import AdminStudents from "./pages/admin/AdminStudents";
 import AdminPlacements from "./pages/admin/AdminPlacements";
 import AdminTrainingEvents from "./pages/admin/AdminTrainingEvents";
-import AdminAnnouncements from "./pages/admin/AdminAnnouncements";
-import AdminReports from "./pages/admin/AdminReports";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 
@@ -80,8 +78,6 @@ function App() {
             <Route path="students" element={<AdminStudents />} />
             <Route path="placements" element={<AdminPlacements />} />
             <Route path="training-events" element={<AdminTrainingEvents />} />
-            <Route path="announcements" element={<AdminAnnouncements />} />
-            <Route path="reports" element={<AdminReports />} />
           </Route>
         </Route>
 

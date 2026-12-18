@@ -5,6 +5,7 @@ import json
 import logging
 import random
 import re
+import threading
 import time
 from typing import Any, Iterator, List, Optional, Tuple
 
@@ -24,12 +25,17 @@ from app.schemas.interviews import (
     InterviewOverallFeedback,
 )
 from app.schemas.resume import GeminiAnalysisBlock, GeminiResumeCritique
+from app.services.resume_parser import prepare_resume_text_for_llm
 
-MAX_RESUME_CHARS_FOR_LLM = 10000
+MAX_RESUME_CHARS_FOR_LLM = 6000
 MAX_OUTPUT_TOKENS = 4096
-DEFAULT_REQUEST_TIMEOUT_MS = 60000  # 60s per attempt (runs in background job)
+RESUME_MAX_OUTPUT_TOKENS = 2048
+DEFAULT_REQUEST_TIMEOUT_MS = 60000  # 60s per attempt (general background calls)
+RESUME_REQUEST_TIMEOUT_MS = 45000  # Default per-attempt timeout for resume analysis (configurable via AI_REQUEST_TIMEOUT_MS)
 INTERACTIVE_OPENING_TIMEOUT_MS = 22000  # 22s fast interactive timeout for first question
 MAX_SDK_RETRY_ATTEMPTS = 3  # 1 initial request + up to 2 transient retries
+MAX_RESUME_ATTEMPTS = 2  # 1 initial + at most 1 bounded retry for transient failures
+MAX_RESUME_RETRY_AFTER_SEC = 10.0  # Do not wait longer than 10s on Retry-After in resume jobs
 MAX_OPENING_RATE_LIMIT_ATTEMPTS = 2  # 1 initial + at most 1 bounded retry for temporary 429
 MAX_INLINE_RETRY_AFTER_SEC = 8.0  # Do not block an interactive HTTP request longer than 8s waiting for Retry-After
 RETRY_INITIAL_DELAY_SEC = 2.0
@@ -159,6 +165,7 @@ class GeminiAIProvider(BaseAIProvider):
         self.max_output_tokens = max(400, int(max_output_tokens))
         self._shared_client: Optional[genai.Client] = None
         self._interactive_client: Optional[genai.Client] = None
+        self._resume_client: Optional[genai.Client] = None
 
     def is_configured(self) -> bool:
         return bool(self._api_key)
@@ -194,47 +201,98 @@ class GeminiAIProvider(BaseAIProvider):
             )
         return self._interactive_client
 
-    def _generate_with_bounded_timeout_retry(
-        self,
-        client: genai.Client,
-        user_prompt: str,
-    ):
-        """Run generate_content with official SDK HTTP retries plus bounded client-timeout retry."""
-        config = genai_types.GenerateContentConfig(
-            system_instruction=RESUME_CRITIQUE_SYSTEM_INSTRUCTION,
-            response_mime_type="application/json",
-            response_schema=GeminiResumeCritique,
-            temperature=0.2,
-            max_output_tokens=self.max_output_tokens,
-        )
+    def _get_resume_client(self) -> genai.Client:
+        """Return a reused Gemini client with configurable timeout and single SDK attempt (retries controlled explicitly)."""
+        if self._resume_client is None:
+            self._resume_client = genai.Client(
+                api_key=self._api_key,
+                http_options=genai_types.HttpOptions(
+                    timeout=self.timeout_ms,
+                    retry_options=genai_types.HttpRetryOptions(attempts=1),
+                ),
+            )
+        return self._resume_client
 
-        # SDK HttpRetryOptions retries transient 408/429/500/502/503/504 and never retries
-        # permanent 400/401/403/404 errors. This loop only catches local socket timeouts.
-        for attempt in range(1, self.max_attempts + 1):
-            try:
-                return client.models.generate_content(
-                    model=self.model,
-                    contents=user_prompt,
-                    config=config,
+    def _build_resume_config(self) -> genai_types.GenerateContentConfig:
+        """Build a low-latency structured JSON config for resume critique."""
+        config_kwargs: dict[str, Any] = {
+            "system_instruction": RESUME_CRITIQUE_SYSTEM_INSTRUCTION,
+            "response_mime_type": "application/json",
+            "response_schema": GeminiResumeCritique,
+            "temperature": 0.2,
+            "max_output_tokens": min(self.max_output_tokens, RESUME_MAX_OUTPUT_TOKENS),
+        }
+        if hasattr(genai_types, "ThinkingConfig"):
+            config_kwargs["thinking_config"] = genai_types.ThinkingConfig(
+                thinking_budget=0
+            )
+        return genai_types.GenerateContentConfig(**config_kwargs)
+
+    @staticmethod
+    def _compute_resume_retry_delay(
+        attempt: int, retry_after_seconds: Optional[float]
+    ) -> Optional[float]:
+        """Return bounded backoff delay for transient resume analysis failures, or None if too long."""
+        if retry_after_seconds is not None:
+            if retry_after_seconds > MAX_RESUME_RETRY_AFTER_SEC:
+                return None
+            return max(0.5, retry_after_seconds) + random.uniform(0.1, 0.4)
+        base = min(RETRY_INITIAL_DELAY_SEC * (RETRY_EXP_BASE ** (attempt - 1)), 5.0)
+        return base + random.uniform(0.1, 0.5)
+
+    def _format_resume_error_message(self, exc: Exception, info: GeminiErrorClassification) -> str:
+        """Build a concise, user-friendly error message for resume analysis failures."""
+        if isinstance(exc, genai_errors.APIError):
+            status_code = getattr(exc, "code", None)
+            status_text = str(getattr(exc, "status", "") or "").upper()
+            err_text = str(exc).lower()
+
+            if status_code in {401, 403} or "api_key" in err_text or "permission" in err_text:
+                return "Gemini API key was rejected (invalid key or insufficient permissions)."
+            if status_code == 400 or status_text == "INVALID_ARGUMENT":
+                return "Gemini rejected the analysis request as invalid. Deterministic checks remain available below."
+            if status_code == 404 or status_text == "NOT_FOUND":
+                return (
+                    f"Configured Gemini model '{self.model}' was not found. "
+                    "Check AI_MODEL in backend/.env."
                 )
-            except genai_errors.APIError:
-                raise
-            except Exception as exc:
-                if _is_timeout_exception(exc) and attempt < self.max_attempts:
-                    delay = min(
-                        RETRY_INITIAL_DELAY_SEC * (RETRY_EXP_BASE ** (attempt - 1)),
-                        RETRY_MAX_DELAY_SEC,
-                    )
-                    time.sleep(delay)
-                    continue
-                raise
+
+        if info.code == "GEMINI_QUOTA_EXHAUSTED":
+            return (
+                f"Google Gemini quota for '{self.model}' is exhausted (HTTP 429). "
+                "Deterministic PyMuPDF checks remain available below—please check your API quota or try again later."
+            )
+        if info.code in {"GEMINI_RATE_LIMIT", "GEMINI_RATE_LIMIT_RPM", "GEMINI_RATE_LIMIT_TPM"}:
+            wait_hint = (
+                f" Please wait ~{int(round(info.retry_after_seconds))}s and click Retry."
+                if info.retry_after_seconds and info.retry_after_seconds >= 1
+                else " Please wait a moment and click Retry."
+            )
+            return (
+                f"Google Gemini rate limit was reached (HTTP 429).{wait_hint} "
+                "Deterministic PyMuPDF checks remain available below."
+            )
+        if info.code == "GEMINI_TIMEOUT":
+            return (
+                f"Google Gemini ({self.model}) timed out before finishing the review. "
+                "Deterministic PyMuPDF checks remain available below—please click Retry."
+            )
+        if info.code == "GEMINI_UNAVAILABLE":
+            return (
+                f"Google Gemini ({self.model}) is temporarily overloaded or unavailable. "
+                "Deterministic PyMuPDF checks remain available below—please click Retry shortly."
+            )
+        return (
+            f"Google Gemini analysis could not be completed ({type(exc).__name__}). "
+            "Deterministic PyMuPDF checks remain available below—please click Retry."
+        )
 
     def analyze_resume(
         self,
         raw_text: str,
         target_role: Optional[str] = None,
     ) -> GeminiAnalysisBlock:
-        """Send extracted resume text and target role to Gemini and return structured critique."""
+        """Send compacted resume text and target role to Gemini and return structured critique."""
         if not self.is_configured():
             return GeminiAnalysisBlock(
                 status="unconfigured",
@@ -243,7 +301,9 @@ class GeminiAIProvider(BaseAIProvider):
                 error_message="AI_API_KEY is not configured in backend/.env.",
             )
 
-        trimmed_text = (raw_text or "").strip()[:MAX_RESUME_CHARS_FOR_LLM]
+        trimmed_text = prepare_resume_text_for_llm(
+            raw_text or "", max_chars=MAX_RESUME_CHARS_FOR_LLM
+        )
         if not trimmed_text:
             return GeminiAnalysisBlock(
                 status="failed",
@@ -257,110 +317,135 @@ class GeminiAIProvider(BaseAIProvider):
             or "General Software / Early-Career Technology Role"
         )
         user_prompt = f"Target Role: {role_label}\n\nResume Text:\n{trimmed_text}"
+        config = self._build_resume_config()
+        client = self._get_resume_client()
 
         started = time.perf_counter()
-        try:
-            client = self._build_client()
-            response = self._generate_with_bounded_timeout_retry(client, user_prompt)
-            elapsed_ms = int((time.perf_counter() - started) * 1000)
+        retryable_codes = {
+            "GEMINI_TIMEOUT",
+            "GEMINI_UNAVAILABLE",
+            "GEMINI_RATE_LIMIT",
+            "GEMINI_RATE_LIMIT_RPM",
+            "GEMINI_RATE_LIMIT_TPM",
+        }
 
-            parsed = getattr(response, "parsed", None)
-            if isinstance(parsed, GeminiResumeCritique):
-                critique = parsed
-            else:
-                raw_json = (getattr(response, "text", None) or "").strip()
-                if not raw_json:
-                    return GeminiAnalysisBlock(
-                        status="failed",
-                        provider=self.provider_name,
-                        model=self.model,
-                        duration_ms=elapsed_ms,
-                        error_message="Gemini returned an empty response. Deterministic checks remain available below.",
+        for attempt in range(1, MAX_RESUME_ATTEMPTS + 1):
+            try:
+                response = client.models.generate_content(
+                    model=self.model,
+                    contents=user_prompt,
+                    config=config,
+                )
+                elapsed_ms = int((time.perf_counter() - started) * 1000)
+
+                parsed = getattr(response, "parsed", None)
+                if isinstance(parsed, GeminiResumeCritique):
+                    critique = parsed
+                else:
+                    raw_json = (getattr(response, "text", None) or "").strip()
+                    if not raw_json:
+                        return GeminiAnalysisBlock(
+                            status="failed",
+                            provider=self.provider_name,
+                            model=self.model,
+                            duration_ms=elapsed_ms,
+                            error_message="Gemini returned an empty response. Deterministic checks remain available below.",
+                        )
+                    critique = GeminiResumeCritique.model_validate(json.loads(raw_json))
+
+                if not critique.role_suitability.target_role:
+                    critique.role_suitability.target_role = role_label
+
+                logger.info(
+                    "gemini_resume_analysis attempt=%d model=%s chars=%d latency_ms=%d status=succeeded",
+                    attempt,
+                    self.model,
+                    len(trimmed_text),
+                    elapsed_ms,
+                )
+                return GeminiAnalysisBlock(
+                    status="succeeded",
+                    provider=self.provider_name,
+                    model=self.model,
+                    duration_ms=elapsed_ms,
+                    critique=critique,
+                )
+            except (ValidationError, json.JSONDecodeError):
+                elapsed_ms = int((time.perf_counter() - started) * 1000)
+                logger.warning(
+                    "gemini_resume_analysis attempt=%d model=%s latency_ms=%d status=malformed_json",
+                    attempt,
+                    self.model,
+                    elapsed_ms,
+                )
+                return GeminiAnalysisBlock(
+                    status="failed",
+                    provider=self.provider_name,
+                    model=self.model,
+                    duration_ms=elapsed_ms,
+                    error_message="Gemini returned a malformed response that could not be parsed safely. Deterministic checks remain available below.",
+                )
+            except Exception as exc:
+                info = self.classify_gemini_error(exc)
+                elapsed_ms = int((time.perf_counter() - started) * 1000)
+                api_status = (
+                    str(getattr(exc, "status", "") or "none").upper()
+                    if isinstance(exc, genai_errors.APIError)
+                    else "none"
+                )
+                if info.code == "GEMINI_TIMEOUT":
+                    timeout_origin = (
+                        "gemini_server_deadline"
+                        if isinstance(exc, genai_errors.APIError)
+                        else "http_client_timeout"
                     )
-                critique = GeminiResumeCritique.model_validate(json.loads(raw_json))
+                else:
+                    timeout_origin = "none"
+                logger.warning(
+                    "gemini_resume_analysis attempt=%d model=%s timeout_ms=%d chars=%d latency_ms=%d "
+                    "exception_type=%s status_code=%s api_status=%s timeout_origin=%s category=%s retryable=%s",
+                    attempt,
+                    self.model,
+                    self.timeout_ms,
+                    len(trimmed_text),
+                    elapsed_ms,
+                    type(exc).__name__,
+                    info.http_status,
+                    api_status,
+                    timeout_origin,
+                    info.code,
+                    info.retryable,
+                )
 
-            if not critique.role_suitability.target_role:
-                critique.role_suitability.target_role = role_label
+                if (
+                    attempt < MAX_RESUME_ATTEMPTS
+                    and info.retryable
+                    and info.code in retryable_codes
+                ):
+                    delay = self._compute_resume_retry_delay(
+                        attempt, info.retry_after_seconds
+                    )
+                    if delay is not None:
+                        time.sleep(delay)
+                        continue
 
-            return GeminiAnalysisBlock(
-                status="succeeded",
-                provider=self.provider_name,
-                model=self.model,
-                duration_ms=elapsed_ms,
-                critique=critique,
-            )
+                return GeminiAnalysisBlock(
+                    status="failed",
+                    provider=self.provider_name,
+                    model=self.model,
+                    duration_ms=elapsed_ms,
+                    error_message=self._format_resume_error_message(exc, info),
+                )
 
-        except genai_errors.APIError as exc:
-            elapsed_ms = int((time.perf_counter() - started) * 1000)
-            status_code = getattr(exc, "code", None)
-            status_text = str(getattr(exc, "status", "") or "").upper()
-            err_text = str(exc).lower()
-
-            if status_code in {401, 403} or "api_key" in err_text or "permission" in err_text:
-                friendly = "Gemini API key was rejected (invalid key or insufficient permissions)."
-            elif status_code == 400 or status_text == "INVALID_ARGUMENT":
-                friendly = "Gemini rejected the analysis request as invalid. Deterministic checks remain available below."
-            elif status_code == 429 or status_text == "RESOURCE_EXHAUSTED" or "quota" in err_text:
-                friendly = (
-                    "Google Gemini rate limit or quota was exceeded (HTTP 429) after automatic retries. "
-                    "Deterministic PyMuPDF checks remain available below—please try again later."
-                )
-            elif status_code == 404 or status_text == "NOT_FOUND":
-                friendly = (
-                    f"Configured Gemini model '{self.model}' was not found. "
-                    "Check AI_MODEL in backend/.env."
-                )
-            elif status_code == 503 or status_text == "UNAVAILABLE" or "overloaded" in err_text:
-                friendly = (
-                    f"Google Gemini ({self.model}) is temporarily overloaded or unavailable (HTTP 503) "
-                    "after automatic retries. Deterministic PyMuPDF checks remain available below—please try again shortly."
-                )
-            elif status_code in {408, 504} or status_text == "DEADLINE_EXCEEDED" or "deadline" in err_text:
-                friendly = (
-                    f"Google Gemini ({self.model}) timed out before finishing the review "
-                    f"(HTTP {status_code or 504}) after automatic retries. "
-                    "Deterministic PyMuPDF checks remain available below—please try again shortly."
-                )
-            else:
-                friendly = (
-                    f"Google Gemini request could not be completed (HTTP {status_code or 'unknown'}). "
-                    "Deterministic PyMuPDF checks remain available below."
-                )
-            return GeminiAnalysisBlock(
-                status="failed",
-                provider=self.provider_name,
-                model=self.model,
-                duration_ms=elapsed_ms,
-                error_message=friendly,
-            )
-        except (ValidationError, json.JSONDecodeError):
-            elapsed_ms = int((time.perf_counter() - started) * 1000)
-            return GeminiAnalysisBlock(
-                status="failed",
-                provider=self.provider_name,
-                model=self.model,
-                duration_ms=elapsed_ms,
-                error_message="Gemini returned a malformed response that could not be parsed safely. Deterministic checks remain available below.",
-            )
-        except Exception as exc:
-            elapsed_ms = int((time.perf_counter() - started) * 1000)
-            if _is_timeout_exception(exc):
-                msg = (
-                    f"Google Gemini ({self.model}) request timed out after automatic retries. "
-                    "Deterministic PyMuPDF checks remain available below—please try again shortly."
-                )
-            else:
-                msg = (
-                    f"Google Gemini analysis is temporarily unavailable ({type(exc).__name__}). "
-                    "Deterministic PyMuPDF checks remain available below."
-                )
-            return GeminiAnalysisBlock(
-                status="failed",
-                provider=self.provider_name,
-                model=self.model,
-                duration_ms=elapsed_ms,
-                error_message=msg,
-            )
+        # Defensive fallback (loop always returns above)
+        elapsed_ms = int((time.perf_counter() - started) * 1000)
+        return GeminiAnalysisBlock(
+            status="failed",
+            provider=self.provider_name,
+            model=self.model,
+            duration_ms=elapsed_ms,
+            error_message="Google Gemini analysis could not be completed. Please click Retry.",
+        )
 
     def evaluate_interview_answer(
         self,
@@ -1210,3 +1295,31 @@ class GeminiAIProvider(BaseAIProvider):
                 None,
                 "AI feedback is temporarily unavailable. Your answer was saved.",
             )
+
+
+_provider_cache_lock = threading.Lock()
+_provider_cache: dict[Tuple[str, str, int], GeminiAIProvider] = {}
+
+
+def get_cached_gemini_provider(
+    api_key: str,
+    model: str,
+    timeout_ms: int = RESUME_REQUEST_TIMEOUT_MS,
+) -> GeminiAIProvider:
+    """Return a shared GeminiAIProvider instance per (api_key, model, timeout_ms) to reuse HTTP pools."""
+    normalized_timeout = max(5000, min(int(timeout_ms), 180000))
+    cache_key = (
+        (api_key or "").strip(),
+        (model or "gemini-3.8-flash").strip(),
+        normalized_timeout,
+    )
+    with _provider_cache_lock:
+        provider = _provider_cache.get(cache_key)
+        if provider is None:
+            provider = GeminiAIProvider(
+                api_key=cache_key[0],
+                model=cache_key[1],
+                timeout_ms=cache_key[2],
+            )
+            _provider_cache[cache_key] = provider
+        return provider
