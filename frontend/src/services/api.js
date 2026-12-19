@@ -1,6 +1,18 @@
 import { supabase } from "../lib/supabase";
 
-const API_BASE_URL = "http://127.0.0.1:8000";
+const RAW_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").trim();
+const API_BASE_URL = (
+  RAW_API_BASE_URL || (import.meta.env.DEV ? "http://127.0.0.1:8000" : "")
+).replace(/\/+$/, "");
+
+function buildApiUrl(path) {
+  if (!API_BASE_URL) {
+    throw new Error(
+      "Backend API URL is not configured. Set VITE_API_BASE_URL in your deployment environment."
+    );
+  }
+  return `${API_BASE_URL}${path}`;
+}
 
 async function parseErrorMessage(response, fallbackMessage) {
   try {
@@ -94,12 +106,13 @@ export async function authenticatedFetch(
     signal,
   });
 
-  let response = await fetch(`${API_BASE_URL}${path}`, buildInit(token));
+  const url = buildApiUrl(path);
+  let response = await fetch(url, buildInit(token));
 
   if (response.status === 401 && supabase) {
     const refreshedToken = await resolveAccessToken(null, true);
     if (refreshedToken && refreshedToken !== token) {
-      response = await fetch(`${API_BASE_URL}${path}`, buildInit(refreshedToken));
+      response = await fetch(url, buildInit(refreshedToken));
     }
   }
 

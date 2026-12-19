@@ -59,6 +59,7 @@ class Settings(BaseModel):
     port: int = Field(default=8000)
 
     allowed_origins: List[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+    allowed_origin_regex: str | None = Field(default=None)
 
     ai_provider: str = Field(default="")
     ai_api_key: str = Field(default="", repr=False)
@@ -108,6 +109,7 @@ def get_settings() -> Settings:
         host=os.getenv("HOST", "127.0.0.1"),
         port=port,
         allowed_origins=_parse_origins(os.getenv("ALLOWED_ORIGINS")),
+        allowed_origin_regex=(os.getenv("ALLOWED_ORIGIN_REGEX") or "").strip() or None,
         ai_provider=os.getenv("AI_PROVIDER", "").strip(),
         ai_api_key=os.getenv("AI_API_KEY", "").strip(),
         ai_model=os.getenv("AI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
