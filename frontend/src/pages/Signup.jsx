@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
@@ -12,14 +12,26 @@ import {
   Loader2,
   Lock,
   Mail,
+  RefreshCw,
   User,
 } from "lucide-react";
 import AuthShowcasePanel from "../components/auth/AuthShowcasePanel";
 import { useAuth } from "../context/AuthContext";
+import {
+  DEFAULT_EMAIL_COOLDOWN_SEC,
+  RATE_LIMIT_COOLDOWN_SEC,
+  formatAuthEmailError,
+  getAuthRedirectUrl,
+  getRemainingCooldownSec,
+  isEmailRateLimitError,
+  startEmailCooldown,
+} from "../utils/authEmailHelpers";
 import "../styles/auth.css";
 
+const VERIFY_COOLDOWN_KEY = "signup_verify";
+
 export default function Signup() {
-  const { signUp } = useAuth();
+  const { signUp, resendVerificationEmail } = useAuth();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState("");
@@ -31,6 +43,22 @@ export default function Signup() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState("");
+  const [resending, setResending] = useState(false);
+  const [resendCooldownSec, setResendCooldownSec] = useState(() =>
+    getRemainingCooldownSec(VERIFY_COOLDOWN_KEY)
+  );
+
+  const submitInFlightRef = useRef(false);
+  const resendInFlightRef = useRef(false);
+
+  useEffect(() => {
+    if (resendCooldownSec <= 0) return undefined;
+    const timerId = window.setInterval(() => {
+      setResendCooldownSec(getRemainingCooldownSec(VERIFY_COOLDOWN_KEY));
+    }, 1000);
+    return () => window.clearInterval(timerId);
+  }, [resendCooldownSec]);
 
   const hasMinLength = password.length >= 8;
   const passwordsMatch =
@@ -38,10 +66,15 @@ export default function Signup() {
 
   async function handleSignup(e) {
     e.preventDefault();
+    if (submitInFlightRef.current || loading) return;
+
     setError("");
     setMessage("");
 
-    if (fullName.trim().length < 2) {
+    const trimmedName = fullName.trim();
+    const trimmedEmail = email.trim();
+
+    if (trimmedName.length < 2) {
       setError("Please enter your full name.");
       return;
     }
@@ -56,12 +89,24 @@ export default function Signup() {
       return;
     }
 
+    if (
+      pendingVerificationEmail &&
+      pendingVerificationEmail.toLowerCase() === trimmedEmail.toLowerCase()
+    ) {
+      setMessage(
+        "A verification email was already requested for this address. Check your inbox or use the resend button below once the cooldown ends."
+      );
+      return;
+    }
+
+    submitInFlightRef.current = true;
     setLoading(true);
 
     try {
-      const { data, error: signUpError } = await signUp(email.trim(), password, {
+      const { data, error: signUpError } = await signUp(trimmedEmail, password, {
+        emailRedirectTo: getAuthRedirectUrl("/login"),
         data: {
-          full_name: fullName.trim(),
+          full_name: trimmedName,
         },
       });
 
@@ -71,14 +116,71 @@ export default function Signup() {
         setMessage("Account created successfully! Please log in.");
         navigate("/login");
       } else {
+        setPendingVerificationEmail(trimmedEmail);
+        setResendCooldownSec(
+          startEmailCooldown(VERIFY_COOLDOWN_KEY, DEFAULT_EMAIL_COOLDOWN_SEC)
+        );
         setMessage(
-          "Account created! Please check your email to verify your account."
+          `Verification email sent to ${trimmedEmail}. Open the link in your inbox (or spam folder) to activate your account.`
         );
       }
     } catch (err) {
-      setError(err.message || "Signup failed.");
+      if (isEmailRateLimitError(err)) {
+        setResendCooldownSec(
+          startEmailCooldown(VERIFY_COOLDOWN_KEY, RATE_LIMIT_COOLDOWN_SEC)
+        );
+      }
+      setError(formatAuthEmailError(err, "Signup failed."));
     } finally {
+      submitInFlightRef.current = false;
       setLoading(false);
+    }
+  }
+
+  async function handleResendVerification() {
+    if (
+      !pendingVerificationEmail ||
+      resendInFlightRef.current ||
+      resending ||
+      resendCooldownSec > 0
+    ) {
+      return;
+    }
+
+    resendInFlightRef.current = true;
+    setResending(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const { error: resendError } = await resendVerificationEmail(
+        pendingVerificationEmail,
+        getAuthRedirectUrl("/login")
+      );
+
+      if (resendError) throw resendError;
+
+      setResendCooldownSec(
+        startEmailCooldown(VERIFY_COOLDOWN_KEY, DEFAULT_EMAIL_COOLDOWN_SEC)
+      );
+      setMessage(
+        `A new verification email was sent to ${pendingVerificationEmail}. Please check your inbox and spam folder.`
+      );
+    } catch (err) {
+      if (isEmailRateLimitError(err)) {
+        setResendCooldownSec(
+          startEmailCooldown(VERIFY_COOLDOWN_KEY, RATE_LIMIT_COOLDOWN_SEC)
+        );
+      }
+      setError(
+        formatAuthEmailError(
+          err,
+          "Unable to resend verification email. Please try again shortly."
+        )
+      );
+    } finally {
+      resendInFlightRef.current = false;
+      setResending(false);
     }
   }
 
@@ -262,10 +364,47 @@ export default function Signup() {
               </p>
             )}
 
+            {pendingVerificationEmail && (
+              <div className="auth-resend-box cm-pop-enter" role="region" aria-label="Resend verification email">
+                <p>
+                  Didn&apos;t receive the verification link for{" "}
+                  <strong>{pendingVerificationEmail}</strong>?
+                </p>
+                <button
+                  type="button"
+                  className="auth-resend-btn"
+                  onClick={handleResendVerification}
+                  disabled={resending || resendCooldownSec > 0}
+                >
+                  {resending ? (
+                    <>
+                      <Loader2 size={14} className="auth-spin" aria-hidden="true" />
+                      Sending verification email...
+                    </>
+                  ) : resendCooldownSec > 0 ? (
+                    <>
+                      <RefreshCw size={14} aria-hidden="true" />
+                      Resend available in {resendCooldownSec}s
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw size={14} aria-hidden="true" />
+                      Resend verification email
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+
             <button
               type="submit"
               className="auth-submit-btn"
-              disabled={loading}
+              disabled={
+                loading ||
+                (Boolean(pendingVerificationEmail) &&
+                  pendingVerificationEmail.toLowerCase() ===
+                    email.trim().toLowerCase())
+              }
             >
               {loading ? (
                 <>
