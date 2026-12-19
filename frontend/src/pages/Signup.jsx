@@ -20,10 +20,11 @@ import { useAuth } from "../context/AuthContext";
 import {
   DEFAULT_EMAIL_COOLDOWN_SEC,
   RATE_LIMIT_COOLDOWN_SEC,
-  formatAuthEmailError,
+  formatAuthSignupError,
   getAuthRedirectUrl,
   getRemainingCooldownSec,
   isEmailRateLimitError,
+  isExistingUserSignupResponse,
   startEmailCooldown,
 } from "../utils/authEmailHelpers";
 import "../styles/auth.css";
@@ -112,6 +113,13 @@ export default function Signup() {
 
       if (signUpError) throw signUpError;
 
+      if (isExistingUserSignupResponse(data)) {
+        setError(
+          "An account with this email already exists. Please sign in instead, or use Forgot password on the login page."
+        );
+        return;
+      }
+
       if (data?.session) {
         setMessage("Account created successfully! Please log in.");
         navigate("/login");
@@ -121,7 +129,7 @@ export default function Signup() {
           startEmailCooldown(VERIFY_COOLDOWN_KEY, DEFAULT_EMAIL_COOLDOWN_SEC)
         );
         setMessage(
-          `Verification email sent to ${trimmedEmail}. Open the link in your inbox (or spam folder) to activate your account.`
+          `Account created for ${trimmedEmail}. A verification email request has been submitted—please check your inbox and spam folder. Delivery may take a few minutes.`
         );
       }
     } catch (err) {
@@ -130,7 +138,7 @@ export default function Signup() {
           startEmailCooldown(VERIFY_COOLDOWN_KEY, RATE_LIMIT_COOLDOWN_SEC)
         );
       }
-      setError(formatAuthEmailError(err, "Signup failed."));
+      setError(formatAuthSignupError(err, "Signup failed."));
     } finally {
       submitInFlightRef.current = false;
       setLoading(false);
@@ -164,7 +172,7 @@ export default function Signup() {
         startEmailCooldown(VERIFY_COOLDOWN_KEY, DEFAULT_EMAIL_COOLDOWN_SEC)
       );
       setMessage(
-        `A new verification email was sent to ${pendingVerificationEmail}. Please check your inbox and spam folder.`
+        `Verification email request submitted for ${pendingVerificationEmail}. Please check your inbox and spam folder—delivery may take a few minutes.`
       );
     } catch (err) {
       if (isEmailRateLimitError(err)) {
@@ -173,7 +181,7 @@ export default function Signup() {
         );
       }
       setError(
-        formatAuthEmailError(
+        formatAuthSignupError(
           err,
           "Unable to resend verification email. Please try again shortly."
         )

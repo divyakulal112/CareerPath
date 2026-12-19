@@ -21,10 +21,12 @@ import {
   DEFAULT_EMAIL_COOLDOWN_SEC,
   RATE_LIMIT_COOLDOWN_SEC,
   formatAuthEmailError,
+  formatAuthLoginError,
   getAuthRedirectUrl,
   getRemainingCooldownSec,
   isEmailNotConfirmedError,
   isEmailRateLimitError,
+  parseAuthCallbackErrorFromUrl,
   startEmailCooldown,
 } from "../utils/authEmailHelpers";
 import "../styles/auth.css";
@@ -59,8 +61,26 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(() => Boolean(getRememberedEmail()));
-  const [error, setError] = useState("");
-  const [infoMessage, setInfoMessage] = useState("");
+  const [error, setError] = useState(
+    () => parseAuthCallbackErrorFromUrl()?.message || ""
+  );
+  const [infoMessage, setInfoMessage] = useState(() => {
+    if (typeof window === "undefined") return "";
+    const hashParams = new URLSearchParams(
+      window.location.hash ? window.location.hash.slice(1) : ""
+    );
+    const queryParams = new URLSearchParams(window.location.search || "");
+    const authType = (
+      hashParams.get("type") ||
+      queryParams.get("type") ||
+      ""
+    ).toLowerCase();
+    const hasError = Boolean(parseAuthCallbackErrorFromUrl());
+    if (!hasError && (authType === "signup" || authType === "email")) {
+      return "Email verification link detected. Completing sign-in—if you are not redirected automatically, sign in with your credentials below.";
+    }
+    return "";
+  });
   const [loading, setLoading] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState("");
   const [resendingVerify, setResendingVerify] = useState(false);
@@ -74,6 +94,16 @@ export default function Login() {
   const loginInFlightRef = useRef(false);
   const resetInFlightRef = useRef(false);
   const resendInFlightRef = useRef(false);
+
+  useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      parseAuthCallbackErrorFromUrl() &&
+      window.history?.replaceState
+    ) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
 
   useEffect(() => {
     if (verifyCooldownSec <= 0 && resetCooldownSec <= 0) return undefined;
@@ -136,7 +166,7 @@ export default function Login() {
       if (isEmailNotConfirmedError(err)) {
         setUnverifiedEmail(email.trim());
       }
-      setError(formatAuthEmailError(err, "Login failed."));
+      setError(formatAuthLoginError(err, "Login failed."));
     } finally {
       loginInFlightRef.current = false;
       setRoleCheckPending(false);
@@ -171,7 +201,7 @@ export default function Login() {
         startEmailCooldown(VERIFY_COOLDOWN_KEY, DEFAULT_EMAIL_COOLDOWN_SEC)
       );
       setInfoMessage(
-        `Verification email sent to ${unverifiedEmail}. Please check your inbox and spam folder.`
+        `Verification email request submitted for ${unverifiedEmail}. Please check your inbox and spam folder—delivery may take a few minutes depending on your email provider.`
       );
     } catch (err) {
       if (isEmailRateLimitError(err)) {
@@ -224,7 +254,7 @@ export default function Login() {
         startEmailCooldown(RESET_COOLDOWN_KEY, DEFAULT_EMAIL_COOLDOWN_SEC)
       );
       setInfoMessage(
-        "If an account exists for this email, a password reset link has been sent."
+        "Password reset request submitted. If an account exists for this email and email delivery is configured, a reset link will arrive shortly."
       );
     } catch (err) {
       if (isEmailRateLimitError(err)) {
