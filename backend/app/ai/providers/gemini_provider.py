@@ -28,7 +28,7 @@ from app.schemas.resume import GeminiAnalysisBlock, GeminiResumeCritique
 from app.services.resume_parser import prepare_resume_text_for_llm
 
 MAX_RESUME_CHARS_FOR_LLM = 6000
-DEFAULT_GEMINI_MODEL = "gemini-4-neon"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 MAX_OUTPUT_TOKENS = 4096
 RESUME_MAX_OUTPUT_TOKENS = 2048
 DEFAULT_REQUEST_TIMEOUT_MS = 60000  # 60s per attempt (general background calls)
@@ -146,6 +146,24 @@ def _is_timeout_exception(exc: Exception) -> bool:
     return "timeout" in name or "timed out" in text or "deadline" in text
 
 
+def _extract_safe_api_error_detail(exc: Exception) -> str:
+    """Extract a concise, secret-free Google API error message for server diagnostics."""
+    raw = ""
+    if isinstance(exc, genai_errors.APIError):
+        raw = str(getattr(exc, "message", "") or "").strip()
+        if not raw:
+            details = getattr(exc, "details", None)
+            if isinstance(details, dict):
+                err_obj = details.get("error") if isinstance(details.get("error"), dict) else details
+                raw = str(err_obj.get("message", "") or "").strip()
+    if not raw:
+        raw = type(exc).__name__
+    # Redact any accidental API key pattern and normalize whitespace
+    sanitized = re.sub(r"AIza[0-9A-Za-z_\-]{10,}", "[REDACTED_KEY]", raw)
+    sanitized = re.sub(r"\s+", " ", sanitized).strip()
+    return sanitized[:220]
+
+
 class GeminiAIProvider(BaseAIProvider):
     """Concrete AI provider backed by Google Gemini via google-genai."""
 
@@ -220,8 +238,11 @@ class GeminiAIProvider(BaseAIProvider):
             )
         return self._resume_client
 
-    def _build_resume_config(self) -> genai_types.GenerateContentConfig:
+    def _build_resume_config(
+        self, model_name: Optional[str] = None
+    ) -> genai_types.GenerateContentConfig:
         """Build a low-latency structured JSON config for resume critique."""
+        active_model = (model_name or self.model or "").lower()
         config_kwargs: dict[str, Any] = {
             "system_instruction": RESUME_CRITIQUE_SYSTEM_INSTRUCTION,
             "response_mime_type": "application/json",
@@ -229,7 +250,8 @@ class GeminiAIProvider(BaseAIProvider):
             "temperature": 0.2,
             "max_output_tokens": min(self.max_output_tokens, RESUME_MAX_OUTPUT_TOKENS),
         }
-        if hasattr(genai_types, "ThinkingConfig"):
+        # Flash-Lite models reject ThinkingConfig(thinking_budget=0) with HTTP 400 INVALID_ARGUMENT
+        if hasattr(genai_types, "ThinkingConfig") and "flash-lite" not in active_model:
             config_kwargs["thinking_config"] = genai_types.ThinkingConfig(
                 thinking_budget=0
             )
@@ -470,9 +492,10 @@ class GeminiAIProvider(BaseAIProvider):
                     )
                 else:
                     timeout_origin = "none"
+                safe_detail = _extract_safe_api_error_detail(exc)
                 logger.warning(
                     "gemini_resume_analysis attempt=%d model=%s timeout_ms=%d chars=%d latency_ms=%d "
-                    "exception_type=%s status_code=%s api_status=%s timeout_origin=%s category=%s retryable=%s",
+                    "exception_type=%s status_code=%s api_status=%s timeout_origin=%s category=%s retryable=%s api_message=%r",
                     attempt,
                     self.model,
                     self.timeout_ms,
@@ -484,6 +507,7 @@ class GeminiAIProvider(BaseAIProvider):
                     timeout_origin,
                     info.code,
                     info.retryable,
+                    safe_detail,
                 )
 
                 if (
@@ -517,7 +541,7 @@ class GeminiAIProvider(BaseAIProvider):
                     client=client,
                     model_name=self.fallback_model,
                     user_prompt=user_prompt,
-                    config=config,
+                    config=self._build_resume_config(self.fallback_model),
                     role_label=role_label,
                     started=started,
                     attempt=MAX_RESUME_ATTEMPTS + 1,

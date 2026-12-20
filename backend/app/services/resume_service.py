@@ -354,7 +354,7 @@ def analyze_uploaded_pdf(
 
     provider_name = (active_settings.ai_provider or "").strip().lower()
     api_key = (active_settings.ai_api_key or "").strip()
-    model_name = (active_settings.ai_model or "gemini-4-neon").strip()
+    model_name = (active_settings.ai_model or "gemini-3.5-flash-lite").strip()
     fallback_model = (active_settings.ai_fallback_model or "").strip()
 
     if provider_name == "gemini" and api_key:

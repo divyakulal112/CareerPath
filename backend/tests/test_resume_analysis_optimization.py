@@ -71,6 +71,11 @@ class TestResumeAnalysisOptimization(unittest.TestCase):
         if getattr(config, "thinking_config", None) is not None:
             self.assertEqual(config.thinking_config.thinking_budget, 0)
 
+        lite_provider = GeminiAIProvider(api_key="fake-key", model="gemini-3.5-flash-lite")
+        lite_config = lite_provider._build_resume_config()
+        self.assertLessEqual(lite_config.max_output_tokens, RESUME_MAX_OUTPUT_TOKENS)
+        self.assertIsNone(getattr(lite_config, "thinking_config", None))
+
     def test_analyze_resume_fails_fast_on_daily_quota_exhausted(self):
         provider = GeminiAIProvider(api_key="fake-key", model="gemini-3.8-flash")
         fake_client = MagicMock()
@@ -284,7 +289,7 @@ class TestResumeAnalysisOptimization(unittest.TestCase):
             app.dependency_overrides.pop(require_student, None)
 
     def test_analyze_resume_success_passes_actual_resume_and_target_role(self):
-        provider = GeminiAIProvider(api_key="fake-key", model="gemini-4-neon")
+        provider = GeminiAIProvider(api_key="fake-key", model="gemini-3.5-flash-lite")
         fake_client = MagicMock()
         fake_response = MagicMock()
         fake_response.parsed = GeminiResumeCritique(
@@ -299,7 +304,7 @@ class TestResumeAnalysisOptimization(unittest.TestCase):
             )
 
         self.assertEqual(result.status, "succeeded")
-        self.assertEqual(result.model, "gemini-4-neon")
+        self.assertEqual(result.model, "gemini-3.5-flash-lite")
         self.assertEqual(result.critique.role_suitability.target_role, "Backend Engineer")
         call_kwargs = fake_client.models.generate_content.call_args.kwargs
         self.assertIn("Target Role: Backend Engineer", call_kwargs["contents"])
@@ -416,15 +421,15 @@ class TestResumeAnalysisOptimization(unittest.TestCase):
         with patch.dict(
             os.environ,
             {
-                "GEMINI_API_KEY": "test-neon-key",
-                "GEMINI_MODEL": "gemini-4-neon",
+                "GEMINI_API_KEY": "test-flash-lite-key",
+                "GEMINI_MODEL": "gemini-3.5-flash-lite",
                 "AI_PROVIDER": "",
             },
             clear=False,
         ):
             loaded = get_settings()
-            self.assertEqual(loaded.ai_api_key, "test-neon-key")
-            self.assertEqual(loaded.ai_model, "gemini-4-neon")
+            self.assertEqual(loaded.ai_api_key, "test-flash-lite-key")
+            self.assertEqual(loaded.ai_model, "gemini-3.5-flash-lite")
             self.assertEqual(loaded.ai_provider, "gemini")
         get_settings.cache_clear()
 
@@ -450,6 +455,53 @@ class TestResumeAnalysisOptimization(unittest.TestCase):
         self.assertEqual(result.error_code, "GEMINI_QUOTA_EXHAUSTED")
         self.assertEqual(result.http_status, 429)
         self.assertEqual(fake_client.models.generate_content.call_count, 1)
+
+    def test_flash_lite_omits_thinking_config_and_400_is_not_retried_or_leaked(self):
+        provider = GeminiAIProvider(
+            api_key="AIzaFakeSecretKey1234567890",
+            model="gemini-3.5-flash-lite",
+            fallback_model="gemini-3.8-flash",
+        )
+        fake_client = MagicMock()
+        bad_req_exc = genai_errors.APIError(
+            400,
+            {
+                "error": {
+                    "code": 400,
+                    "status": "INVALID_ARGUMENT",
+                    "message": "Request contains an invalid argument.",
+                }
+            },
+        )
+        fake_client.models.generate_content.side_effect = bad_req_exc
+
+        with (
+            patch.object(provider, "_get_resume_client", return_value=fake_client),
+            self.assertLogs("app.ai.providers.gemini_provider", level="WARNING") as cm,
+        ):
+            result = provider.analyze_resume(
+                "Confidential Candidate Name\nBuilt Python FastAPI backend.",
+                target_role="Backend Developer",
+            )
+
+        # Verify request config omitted thinking_config while preserving structured JSON schema
+        sent_config = fake_client.models.generate_content.call_args.kwargs["config"]
+        self.assertIsNone(getattr(sent_config, "thinking_config", None))
+        self.assertEqual(sent_config.response_mime_type, "application/json")
+        self.assertIs(sent_config.response_schema, GeminiResumeCritique)
+
+        # Verify 400 fails fast without retries or fallback
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "GEMINI_INVALID_REQUEST")
+        self.assertEqual(result.http_status, 400)
+        self.assertEqual(fake_client.models.generate_content.call_count, 1)
+        fake_client.models.get.assert_not_called()
+
+        # Verify safe log contains Google's API message without leaking API key or resume text
+        combined_logs = "\n".join(cm.output)
+        self.assertIn("Request contains an invalid argument.", combined_logs)
+        self.assertNotIn("AIzaFakeSecretKey", combined_logs)
+        self.assertNotIn("Confidential Candidate Name", combined_logs)
 
 
 if __name__ == "__main__":

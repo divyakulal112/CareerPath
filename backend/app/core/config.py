@@ -63,7 +63,7 @@ class Settings(BaseModel):
 
     ai_provider: str = Field(default="")
     ai_api_key: str = Field(default="", repr=False)
-    ai_model: str = Field(default="gemini-4-neon")
+    ai_model: str = Field(default="gemini-3.5-flash-lite")
     ai_fallback_model: str = Field(default="")
     ai_request_timeout_ms: int = Field(default=45000)
 
@@ -110,11 +110,11 @@ def get_settings() -> Settings:
         or ("gemini" if resolved_ai_api_key else "")
     )
     resolved_ai_model = (
-        (os.getenv("GEMINI_MODEL") or os.getenv("AI_MODEL") or "gemini-4-neon")
+        (os.getenv("GEMINI_MODEL") or os.getenv("AI_MODEL") or "gemini-3.5-flash-lite")
         .strip()
         .strip('"')
         .strip("'")
-        or "gemini-4-neon"
+        or "gemini-3.5-flash-lite"
     )
     resolved_ai_fallback_model = (
         os.getenv("AI_FALLBACK_MODEL", "").strip().strip('"').strip("'")
