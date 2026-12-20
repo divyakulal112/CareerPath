@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
   ArrowRight,
   Check,
-  CheckCircle2,
   Circle,
   Eye,
   EyeOff,
@@ -12,27 +11,19 @@ import {
   Loader2,
   Lock,
   Mail,
-  RefreshCw,
   User,
 } from "lucide-react";
 import AuthShowcasePanel from "../components/auth/AuthShowcasePanel";
 import { useAuth } from "../context/AuthContext";
+import { getDashboardPathForRole } from "../utils/authRoutes";
 import {
-  DEFAULT_EMAIL_COOLDOWN_SEC,
-  RATE_LIMIT_COOLDOWN_SEC,
   formatAuthSignupError,
-  getAuthRedirectUrl,
-  getRemainingCooldownSec,
-  isEmailRateLimitError,
   isExistingUserSignupResponse,
-  startEmailCooldown,
 } from "../utils/authEmailHelpers";
 import "../styles/auth.css";
 
-const VERIFY_COOLDOWN_KEY = "signup_verify";
-
 export default function Signup() {
-  const { signUp, resendVerificationEmail } = useAuth();
+  const { signUp, fetchUserRole, setRoleCheckPending } = useAuth();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState("");
@@ -42,24 +33,9 @@ export default function Signup() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const [pendingVerificationEmail, setPendingVerificationEmail] = useState("");
-  const [resending, setResending] = useState(false);
-  const [resendCooldownSec, setResendCooldownSec] = useState(() =>
-    getRemainingCooldownSec(VERIFY_COOLDOWN_KEY)
-  );
 
   const submitInFlightRef = useRef(false);
-  const resendInFlightRef = useRef(false);
-
-  useEffect(() => {
-    if (resendCooldownSec <= 0) return undefined;
-    const timerId = window.setInterval(() => {
-      setResendCooldownSec(getRemainingCooldownSec(VERIFY_COOLDOWN_KEY));
-    }, 1000);
-    return () => window.clearInterval(timerId);
-  }, [resendCooldownSec]);
 
   const hasMinLength = password.length >= 8;
   const passwordsMatch =
@@ -70,7 +46,6 @@ export default function Signup() {
     if (submitInFlightRef.current || loading) return;
 
     setError("");
-    setMessage("");
 
     const trimmedName = fullName.trim();
     const trimmedEmail = email.trim();
@@ -90,22 +65,12 @@ export default function Signup() {
       return;
     }
 
-    if (
-      pendingVerificationEmail &&
-      pendingVerificationEmail.toLowerCase() === trimmedEmail.toLowerCase()
-    ) {
-      setMessage(
-        "A verification email was already requested for this address. Check your inbox or use the resend button below once the cooldown ends."
-      );
-      return;
-    }
-
     submitInFlightRef.current = true;
     setLoading(true);
+    setRoleCheckPending(true);
 
     try {
       const { data, error: signUpError } = await signUp(trimmedEmail, password, {
-        emailRedirectTo: getAuthRedirectUrl("/login"),
         data: {
           full_name: trimmedName,
         },
@@ -115,80 +80,35 @@ export default function Signup() {
 
       if (isExistingUserSignupResponse(data)) {
         setError(
-          "An account with this email already exists. Please sign in instead, or use Forgot password on the login page."
+          "An account with this email already exists. Please sign in instead."
         );
         return;
       }
 
-      if (data?.session) {
-        setMessage("Account created successfully! Please log in.");
-        navigate("/login");
-      } else {
-        setPendingVerificationEmail(trimmedEmail);
-        setResendCooldownSec(
-          startEmailCooldown(VERIFY_COOLDOWN_KEY, DEFAULT_EMAIL_COOLDOWN_SEC)
-        );
-        setMessage(
-          `Account created for ${trimmedEmail}. A verification email request has been submitted—please check your inbox and spam folder. Delivery may take a few minutes.`
-        );
+      if (data?.session && data?.user?.id) {
+        let { role: verifiedRole } = await fetchUserRole(data.user.id);
+        if (!verifiedRole) {
+          await new Promise((resolve) => window.setTimeout(resolve, 350));
+          const retryRes = await fetchUserRole(data.user.id);
+          verifiedRole = retryRes.role;
+        }
+        navigate(getDashboardPathForRole(verifiedRole || "student"), {
+          replace: true,
+        });
+        return;
       }
+
+      // If Supabase still has "Confirm email" enabled in dashboard settings,
+      // no session is returned — report honestly without creating a fake session.
+      setError(
+        "Your account was created, but immediate sign-in is not enabled on the authentication server yet. Please sign in or contact your administrator."
+      );
     } catch (err) {
-      if (isEmailRateLimitError(err)) {
-        setResendCooldownSec(
-          startEmailCooldown(VERIFY_COOLDOWN_KEY, RATE_LIMIT_COOLDOWN_SEC)
-        );
-      }
       setError(formatAuthSignupError(err, "Signup failed."));
     } finally {
       submitInFlightRef.current = false;
+      setRoleCheckPending(false);
       setLoading(false);
-    }
-  }
-
-  async function handleResendVerification() {
-    if (
-      !pendingVerificationEmail ||
-      resendInFlightRef.current ||
-      resending ||
-      resendCooldownSec > 0
-    ) {
-      return;
-    }
-
-    resendInFlightRef.current = true;
-    setResending(true);
-    setError("");
-    setMessage("");
-
-    try {
-      const { error: resendError } = await resendVerificationEmail(
-        pendingVerificationEmail,
-        getAuthRedirectUrl("/login")
-      );
-
-      if (resendError) throw resendError;
-
-      setResendCooldownSec(
-        startEmailCooldown(VERIFY_COOLDOWN_KEY, DEFAULT_EMAIL_COOLDOWN_SEC)
-      );
-      setMessage(
-        `Verification email request submitted for ${pendingVerificationEmail}. Please check your inbox and spam folder—delivery may take a few minutes.`
-      );
-    } catch (err) {
-      if (isEmailRateLimitError(err)) {
-        setResendCooldownSec(
-          startEmailCooldown(VERIFY_COOLDOWN_KEY, RATE_LIMIT_COOLDOWN_SEC)
-        );
-      }
-      setError(
-        formatAuthSignupError(
-          err,
-          "Unable to resend verification email. Please try again shortly."
-        )
-      );
-    } finally {
-      resendInFlightRef.current = false;
-      setResending(false);
     }
   }
 
@@ -213,18 +133,27 @@ export default function Signup() {
         </div>
 
         <div className="auth-glass-card auth-card-enter">
-          <span className="auth-student-badge auth-enter-item" style={{ "--enter-delay": "70ms" }}>
+          <span
+            className="auth-student-badge auth-enter-item"
+            style={{ "--enter-delay": "70ms" }}
+          >
             <GraduationCap size={13} aria-hidden="true" />
             Student Account Registration
           </span>
 
-          <div className="auth-card-header auth-enter-item" style={{ "--enter-delay": "120ms" }}>
+          <div
+            className="auth-card-header auth-enter-item"
+            style={{ "--enter-delay": "120ms" }}
+          >
             <h2>Create your account</h2>
             <p>Public registration is available for student accounts only.</p>
           </div>
 
           <form className="auth-form" onSubmit={handleSignup}>
-            <div className="auth-field auth-enter-item" style={{ "--enter-delay": "170ms" }}>
+            <div
+              className="auth-field auth-enter-item"
+              style={{ "--enter-delay": "170ms" }}
+            >
               <label htmlFor="signupFullName">Full Name</label>
               <div className="auth-input-wrap has-leading">
                 <User size={15} className="auth-input-icon" aria-hidden="true" />
@@ -241,7 +170,10 @@ export default function Signup() {
               </div>
             </div>
 
-            <div className="auth-field auth-enter-item" style={{ "--enter-delay": "220ms" }}>
+            <div
+              className="auth-field auth-enter-item"
+              style={{ "--enter-delay": "220ms" }}
+            >
               <label htmlFor="signupEmail">Email Address</label>
               <div className="auth-input-wrap has-leading">
                 <Mail size={15} className="auth-input-icon" aria-hidden="true" />
@@ -258,7 +190,10 @@ export default function Signup() {
               </div>
             </div>
 
-            <div className="auth-field auth-enter-item" style={{ "--enter-delay": "270ms" }}>
+            <div
+              className="auth-field auth-enter-item"
+              style={{ "--enter-delay": "270ms" }}
+            >
               <label htmlFor="signupPassword">Password</label>
               <div className="auth-input-wrap has-leading has-trailing">
                 <Lock size={15} className="auth-input-icon" aria-hidden="true" />
@@ -294,7 +229,10 @@ export default function Signup() {
               </div>
             </div>
 
-            <div className="auth-field auth-enter-item" style={{ "--enter-delay": "320ms" }}>
+            <div
+              className="auth-field auth-enter-item"
+              style={{ "--enter-delay": "320ms" }}
+            >
               <label htmlFor="signupConfirmPassword">Confirm Password</label>
               <div className="auth-input-wrap has-leading has-trailing">
                 <Lock size={15} className="auth-input-icon" aria-hidden="true" />
@@ -365,54 +303,10 @@ export default function Signup() {
               </p>
             )}
 
-            {message && (
-              <p className="auth-feedback auth-success cm-pop-enter" role="status">
-                <CheckCircle2 size={15} aria-hidden="true" />
-                <span>{message}</span>
-              </p>
-            )}
-
-            {pendingVerificationEmail && (
-              <div className="auth-resend-box cm-pop-enter" role="region" aria-label="Resend verification email">
-                <p>
-                  Didn&apos;t receive the verification link for{" "}
-                  <strong>{pendingVerificationEmail}</strong>?
-                </p>
-                <button
-                  type="button"
-                  className="auth-resend-btn"
-                  onClick={handleResendVerification}
-                  disabled={resending || resendCooldownSec > 0}
-                >
-                  {resending ? (
-                    <>
-                      <Loader2 size={14} className="auth-spin" aria-hidden="true" />
-                      Sending verification email...
-                    </>
-                  ) : resendCooldownSec > 0 ? (
-                    <>
-                      <RefreshCw size={14} aria-hidden="true" />
-                      Resend available in {resendCooldownSec}s
-                    </>
-                  ) : (
-                    <>
-                      <RefreshCw size={14} aria-hidden="true" />
-                      Resend verification email
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
-
             <button
               type="submit"
               className="auth-submit-btn"
-              disabled={
-                loading ||
-                (Boolean(pendingVerificationEmail) &&
-                  pendingVerificationEmail.toLowerCase() ===
-                    email.trim().toLowerCase())
-              }
+              disabled={loading}
             >
               {loading ? (
                 <>
@@ -422,7 +316,11 @@ export default function Signup() {
               ) : (
                 <>
                   <span>Create Account</span>
-                  <ArrowRight size={15} className="auth-btn-arrow" aria-hidden="true" />
+                  <ArrowRight
+                    size={15}
+                    className="auth-btn-arrow"
+                    aria-hidden="true"
+                  />
                 </>
               )}
             </button>

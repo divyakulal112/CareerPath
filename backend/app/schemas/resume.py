@@ -251,6 +251,8 @@ class GeminiAnalysisBlock(BaseModel):
     provider: str = "gemini"
     model: Optional[str] = None
     duration_ms: Optional[int] = None
+    error_code: Optional[str] = None
+    http_status: Optional[int] = None
     error_message: Optional[str] = None
     critique: Optional[GeminiResumeCritique] = None
 

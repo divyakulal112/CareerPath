@@ -354,13 +354,15 @@ def analyze_uploaded_pdf(
 
     provider_name = (active_settings.ai_provider or "").strip().lower()
     api_key = (active_settings.ai_api_key or "").strip()
-    model_name = (active_settings.ai_model or "gemini-3.5-flash-lite").strip()
+    model_name = (active_settings.ai_model or "gemini-4-neon").strip()
+    fallback_model = (active_settings.ai_fallback_model or "").strip()
 
     if provider_name == "gemini" and api_key:
         gemini_provider = get_cached_gemini_provider(
             api_key=api_key,
             model=model_name,
             timeout_ms=active_settings.ai_request_timeout_ms,
+            fallback_model=fallback_model or None,
         )
         gemini_analysis = gemini_provider.analyze_resume(
             raw_text=raw_text,
@@ -394,7 +396,7 @@ def analyze_uploaded_pdf(
             provider="gemini",
             model=model_name,
             error_message=(
-                "Google Gemini is not configured. Set AI_PROVIDER=gemini, AI_API_KEY, and AI_MODEL in backend/.env."
+                "Google Gemini is not configured. Set GEMINI_API_KEY and GEMINI_MODEL in your backend environment variables."
             ),
         )
         ai_status = "unconfigured"

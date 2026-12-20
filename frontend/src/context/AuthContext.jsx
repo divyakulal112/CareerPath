@@ -152,17 +152,6 @@ export function AuthProvider({ children }) {
     );
   };
 
-  const resendVerificationEmail = async (email, emailRedirectTo) => {
-    if (!supabase) {
-      return { data: null, error: new Error(supabaseConfigError) };
-    }
-    return await supabase.auth.resend({
-      type: "signup",
-      email,
-      options: emailRedirectTo ? { emailRedirectTo } : undefined,
-    });
-  };
-
   const signIn = async (email, password) => {
     if (!supabase) {
       return { data: null, error: new Error(supabaseConfigError) };
@@ -195,7 +184,6 @@ export function AuthProvider({ children }) {
         fetchUserRole,
         configError: supabaseConfigError,
         signUp,
-        resendVerificationEmail,
         signIn,
         signOut,
       }}

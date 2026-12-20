@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AlertCircle,
@@ -10,7 +10,6 @@ import {
   Loader2,
   Lock,
   Mail,
-  RefreshCw,
   ShieldCheck,
 } from "lucide-react";
 import AuthShowcasePanel from "../components/auth/AuthShowcasePanel";
@@ -18,22 +17,13 @@ import { getDashboardPathForRole } from "../utils/authRoutes";
 import { useAuth } from "../context/AuthContext";
 import { supabase, supabaseConfigError } from "../lib/supabase";
 import {
-  DEFAULT_EMAIL_COOLDOWN_SEC,
-  RATE_LIMIT_COOLDOWN_SEC,
-  formatAuthEmailError,
   formatAuthLoginError,
+  formatPasswordResetError,
   getAuthRedirectUrl,
-  getRemainingCooldownSec,
-  isEmailNotConfirmedError,
-  isEmailRateLimitError,
-  parseAuthCallbackErrorFromUrl,
-  startEmailCooldown,
 } from "../utils/authEmailHelpers";
 import "../styles/auth.css";
 
 const REMEMBERED_EMAIL_KEY = "careermind_remembered_email";
-const VERIFY_COOLDOWN_KEY = "signup_verify";
-const RESET_COOLDOWN_KEY = "password_reset";
 
 function getRememberedEmail() {
   if (typeof window === "undefined" || !window.localStorage) {
@@ -47,72 +37,22 @@ function getRememberedEmail() {
 }
 
 export default function Login() {
-  const {
-    signIn,
-    signOut,
-    resendVerificationEmail,
-    fetchUserRole,
-    setRoleCheckPending,
-  } = useAuth();
+  const { signIn, signOut, fetchUserRole, setRoleCheckPending } = useAuth();
   const navigate = useNavigate();
 
   const [role, setRole] = useState("student");
   const [email, setEmail] = useState(() => getRememberedEmail());
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(() => Boolean(getRememberedEmail()));
-  const [error, setError] = useState(
-    () => parseAuthCallbackErrorFromUrl()?.message || ""
+  const [rememberMe, setRememberMe] = useState(() =>
+    Boolean(getRememberedEmail())
   );
-  const [infoMessage, setInfoMessage] = useState(() => {
-    if (typeof window === "undefined") return "";
-    const hashParams = new URLSearchParams(
-      window.location.hash ? window.location.hash.slice(1) : ""
-    );
-    const queryParams = new URLSearchParams(window.location.search || "");
-    const authType = (
-      hashParams.get("type") ||
-      queryParams.get("type") ||
-      ""
-    ).toLowerCase();
-    const hasError = Boolean(parseAuthCallbackErrorFromUrl());
-    if (!hasError && (authType === "signup" || authType === "email")) {
-      return "Email verification link detected. Completing sign-in—if you are not redirected automatically, sign in with your credentials below.";
-    }
-    return "";
-  });
+  const [error, setError] = useState("");
+  const [infoMessage, setInfoMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const [unverifiedEmail, setUnverifiedEmail] = useState("");
-  const [resendingVerify, setResendingVerify] = useState(false);
-  const [verifyCooldownSec, setVerifyCooldownSec] = useState(() =>
-    getRemainingCooldownSec(VERIFY_COOLDOWN_KEY)
-  );
-  const [resetCooldownSec, setResetCooldownSec] = useState(() =>
-    getRemainingCooldownSec(RESET_COOLDOWN_KEY)
-  );
 
   const loginInFlightRef = useRef(false);
   const resetInFlightRef = useRef(false);
-  const resendInFlightRef = useRef(false);
-
-  useEffect(() => {
-    if (
-      typeof window !== "undefined" &&
-      parseAuthCallbackErrorFromUrl() &&
-      window.history?.replaceState
-    ) {
-      window.history.replaceState(null, "", window.location.pathname);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (verifyCooldownSec <= 0 && resetCooldownSec <= 0) return undefined;
-    const timerId = window.setInterval(() => {
-      setVerifyCooldownSec(getRemainingCooldownSec(VERIFY_COOLDOWN_KEY));
-      setResetCooldownSec(getRemainingCooldownSec(RESET_COOLDOWN_KEY));
-    }, 1000);
-    return () => window.clearInterval(timerId);
-  }, [verifyCooldownSec, resetCooldownSec]);
 
   async function handleLogin(e) {
     e.preventDefault();
@@ -120,7 +60,6 @@ export default function Login() {
 
     setError("");
     setInfoMessage("");
-    setUnverifiedEmail("");
     loginInFlightRef.current = true;
     setLoading(true);
     setRoleCheckPending(true);
@@ -149,7 +88,8 @@ export default function Login() {
       if (loginError) throw loginError;
 
       const userId = data?.user?.id;
-      const { role: verifiedRole, error: roleError } = await fetchUserRole(userId);
+      const { role: verifiedRole, error: roleError } =
+        await fetchUserRole(userId);
 
       if (roleError || !verifiedRole) {
         await signOut();
@@ -163,9 +103,6 @@ export default function Login() {
 
       navigate(getDashboardPathForRole(verifiedRole), { replace: true });
     } catch (err) {
-      if (isEmailNotConfirmedError(err)) {
-        setUnverifiedEmail(email.trim());
-      }
       setError(formatAuthLoginError(err, "Login failed."));
     } finally {
       loginInFlightRef.current = false;
@@ -174,62 +111,17 @@ export default function Login() {
     }
   }
 
-  async function handleResendVerification() {
-    if (
-      !unverifiedEmail ||
-      resendInFlightRef.current ||
-      resendingVerify ||
-      verifyCooldownSec > 0
-    ) {
-      return;
-    }
-
-    resendInFlightRef.current = true;
-    setResendingVerify(true);
-    setError("");
-    setInfoMessage("");
-
-    try {
-      const { error: resendError } = await resendVerificationEmail(
-        unverifiedEmail,
-        getAuthRedirectUrl("/login")
-      );
-
-      if (resendError) throw resendError;
-
-      setVerifyCooldownSec(
-        startEmailCooldown(VERIFY_COOLDOWN_KEY, DEFAULT_EMAIL_COOLDOWN_SEC)
-      );
-      setInfoMessage(
-        `Verification email request submitted for ${unverifiedEmail}. Please check your inbox and spam folder—delivery may take a few minutes depending on your email provider.`
-      );
-    } catch (err) {
-      if (isEmailRateLimitError(err)) {
-        setVerifyCooldownSec(
-          startEmailCooldown(VERIFY_COOLDOWN_KEY, RATE_LIMIT_COOLDOWN_SEC)
-        );
-      }
-      setError(
-        formatAuthEmailError(
-          err,
-          "Unable to resend verification email. Please try again shortly."
-        )
-      );
-    } finally {
-      resendInFlightRef.current = false;
-      setResendingVerify(false);
-    }
-  }
-
   async function handleForgotPassword() {
-    if (resetInFlightRef.current || loading || resetCooldownSec > 0) return;
+    if (resetInFlightRef.current || loading) return;
 
     setError("");
     setInfoMessage("");
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
-      setError("Enter your email address above to receive a password reset link.");
+      setError(
+        "Enter your email address above to receive a password reset link."
+      );
       return;
     }
 
@@ -250,20 +142,12 @@ export default function Login() {
 
       if (resetError) throw resetError;
 
-      setResetCooldownSec(
-        startEmailCooldown(RESET_COOLDOWN_KEY, DEFAULT_EMAIL_COOLDOWN_SEC)
-      );
       setInfoMessage(
         "Password reset request submitted. If an account exists for this email and email delivery is configured, a reset link will arrive shortly."
       );
     } catch (err) {
-      if (isEmailRateLimitError(err)) {
-        setResetCooldownSec(
-          startEmailCooldown(RESET_COOLDOWN_KEY, RATE_LIMIT_COOLDOWN_SEC)
-        );
-      }
       setError(
-        formatAuthEmailError(err, "Unable to send password reset email.")
+        formatPasswordResetError(err, "Unable to send password reset email.")
       );
     } finally {
       resetInFlightRef.current = false;
@@ -292,13 +176,19 @@ export default function Login() {
         </div>
 
         <div className="auth-glass-card auth-card-enter">
-          <div className="auth-card-header auth-enter-item" style={{ "--enter-delay": "90ms" }}>
+          <div
+            className="auth-card-header auth-enter-item"
+            style={{ "--enter-delay": "90ms" }}
+          >
             <span className="auth-card-kicker">SIGN IN</span>
             <h2>Welcome back</h2>
             <p>Enter your credentials to access your CareerMind workspace.</p>
           </div>
 
-          <div className="auth-role-section auth-enter-item" style={{ "--enter-delay": "150ms" }}>
+          <div
+            className="auth-role-section auth-enter-item"
+            style={{ "--enter-delay": "150ms" }}
+          >
             <span className="auth-role-label">Workspace role</span>
             <div
               className={`role-segmented ${role === "admin" ? "is-admin" : ""}`.trim()}
@@ -312,7 +202,11 @@ export default function Login() {
                 className={`role-option-btn ${role === "student" ? "active" : ""}`}
                 aria-pressed={role === "student"}
               >
-                <GraduationCap size={15} className="role-option-icon" aria-hidden="true" />
+                <GraduationCap
+                  size={15}
+                  className="role-option-icon"
+                  aria-hidden="true"
+                />
                 Student
               </button>
 
@@ -322,14 +216,21 @@ export default function Login() {
                 className={`role-option-btn ${role === "admin" ? "active" : ""}`}
                 aria-pressed={role === "admin"}
               >
-                <ShieldCheck size={15} className="role-option-icon" aria-hidden="true" />
+                <ShieldCheck
+                  size={15}
+                  className="role-option-icon"
+                  aria-hidden="true"
+                />
                 Administrator
               </button>
             </div>
           </div>
 
           <form className="auth-form" onSubmit={handleLogin}>
-            <div className="auth-field auth-enter-item" style={{ "--enter-delay": "210ms" }}>
+            <div
+              className="auth-field auth-enter-item"
+              style={{ "--enter-delay": "210ms" }}
+            >
               <label htmlFor="loginEmail">Email Address</label>
               <div className="auth-input-wrap has-leading">
                 <Mail size={15} className="auth-input-icon" aria-hidden="true" />
@@ -346,7 +247,10 @@ export default function Login() {
               </div>
             </div>
 
-            <div className="auth-field auth-enter-item" style={{ "--enter-delay": "270ms" }}>
+            <div
+              className="auth-field auth-enter-item"
+              style={{ "--enter-delay": "270ms" }}
+            >
               <label htmlFor="loginPassword">Password</label>
               <div className="auth-input-wrap has-leading has-trailing">
                 <Lock size={15} className="auth-input-icon" aria-hidden="true" />
@@ -381,7 +285,10 @@ export default function Login() {
               </div>
             </div>
 
-            <div className="auth-options-row auth-enter-item" style={{ "--enter-delay": "330ms" }}>
+            <div
+              className="auth-options-row auth-enter-item"
+              style={{ "--enter-delay": "330ms" }}
+            >
               <label className="auth-checkbox-label">
                 <input
                   type="checkbox"
@@ -396,11 +303,9 @@ export default function Login() {
                 type="button"
                 className="auth-text-action"
                 onClick={handleForgotPassword}
-                disabled={loading || resetCooldownSec > 0}
+                disabled={loading}
               >
-                {resetCooldownSec > 0
-                  ? `Reset available in ${resetCooldownSec}s`
-                  : "Forgot password?"}
+                Forgot password?
               </button>
             </div>
 
@@ -418,38 +323,6 @@ export default function Login() {
               </p>
             )}
 
-            {unverifiedEmail && (
-              <div className="auth-resend-box cm-pop-enter" role="region" aria-label="Resend verification email">
-                <p>
-                  Need a fresh verification link for{" "}
-                  <strong>{unverifiedEmail}</strong>?
-                </p>
-                <button
-                  type="button"
-                  className="auth-resend-btn"
-                  onClick={handleResendVerification}
-                  disabled={resendingVerify || verifyCooldownSec > 0}
-                >
-                  {resendingVerify ? (
-                    <>
-                      <Loader2 size={14} className="auth-spin" aria-hidden="true" />
-                      Sending verification email...
-                    </>
-                  ) : verifyCooldownSec > 0 ? (
-                    <>
-                      <RefreshCw size={14} aria-hidden="true" />
-                      Resend available in {verifyCooldownSec}s
-                    </>
-                  ) : (
-                    <>
-                      <RefreshCw size={14} aria-hidden="true" />
-                      Resend verification email
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
-
             <button
               type="submit"
               className="auth-submit-btn"
@@ -463,7 +336,11 @@ export default function Login() {
               ) : (
                 <>
                   <span>Sign in</span>
-                  <ArrowRight size={15} className="auth-btn-arrow" aria-hidden="true" />
+                  <ArrowRight
+                    size={15}
+                    className="auth-btn-arrow"
+                    aria-hidden="true"
+                  />
                 </>
               )}
             </button>

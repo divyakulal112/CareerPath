@@ -283,6 +283,174 @@ class TestResumeAnalysisOptimization(unittest.TestCase):
             gate.set()
             app.dependency_overrides.pop(require_student, None)
 
+    def test_analyze_resume_success_passes_actual_resume_and_target_role(self):
+        provider = GeminiAIProvider(api_key="fake-key", model="gemini-4-neon")
+        fake_client = MagicMock()
+        fake_response = MagicMock()
+        fake_response.parsed = GeminiResumeCritique(
+            overall_summary="Strong Python and FastAPI backend project evidence."
+        )
+        fake_client.models.generate_content.return_value = fake_response
+
+        with patch.object(provider, "_get_resume_client", return_value=fake_client):
+            result = provider.analyze_resume(
+                "Priya Sharma\nBuilt distributed FastAPI microservices with PostgreSQL.",
+                target_role="Backend Engineer",
+            )
+
+        self.assertEqual(result.status, "succeeded")
+        self.assertEqual(result.model, "gemini-4-neon")
+        self.assertEqual(result.critique.role_suitability.target_role, "Backend Engineer")
+        call_kwargs = fake_client.models.generate_content.call_args.kwargs
+        self.assertIn("Target Role: Backend Engineer", call_kwargs["contents"])
+        self.assertIn("distributed FastAPI microservices", call_kwargs["contents"])
+
+    def test_analyze_resume_empty_text_fails_without_calling_api(self):
+        provider = GeminiAIProvider(api_key="fake-key", model="gemini-4-neon")
+        fake_client = MagicMock()
+        with patch.object(provider, "_get_resume_client", return_value=fake_client):
+            result = provider.analyze_resume("   \n\t  ", target_role="Backend Engineer")
+
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "EMPTY_RESUME_TEXT")
+        fake_client.models.generate_content.assert_not_called()
+
+    def test_analyze_resume_invalid_api_key_fails_fast_without_retries(self):
+        provider = GeminiAIProvider(
+            api_key="bad-key",
+            model="gemini-4-neon",
+            fallback_model="gemini-3.8-flash",
+        )
+        fake_client = MagicMock()
+        auth_exc = genai_errors.APIError(
+            401,
+            {"error": {"code": 401, "status": "UNAUTHENTICATED", "message": "API key not valid"}},
+        )
+        fake_client.models.generate_content.side_effect = auth_exc
+
+        with patch.object(provider, "_get_resume_client", return_value=fake_client):
+            result = provider.analyze_resume("Jane Doe\nPython Developer", target_role="Backend Developer")
+
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "GEMINI_AUTH_ERROR")
+        self.assertEqual(result.http_status, 401)
+        self.assertEqual(fake_client.models.generate_content.call_count, 1)
+        fake_client.models.get.assert_not_called()
+
+    def test_analyze_resume_model_not_found_fails_fast_without_fallback(self):
+        provider = GeminiAIProvider(api_key="fake-key", model="gemini-missing-model")
+        fake_client = MagicMock()
+        not_found_exc = genai_errors.APIError(
+            404,
+            {"error": {"code": 404, "status": "NOT_FOUND", "message": "Model not found"}},
+        )
+        fake_client.models.generate_content.side_effect = not_found_exc
+
+        with patch.object(provider, "_get_resume_client", return_value=fake_client):
+            result = provider.analyze_resume("Jane Doe\nPython Developer", target_role="Backend Developer")
+
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "GEMINI_MODEL_NOT_FOUND")
+        self.assertEqual(result.http_status, 404)
+        self.assertEqual(fake_client.models.generate_content.call_count, 1)
+
+    def test_analyze_resume_uses_verified_fallback_model_on_503_overload(self):
+        provider = GeminiAIProvider(
+            api_key="fake-key",
+            model="gemini-4-neon",
+            fallback_model="gemini-3.8-flash",
+        )
+        fake_client = MagicMock()
+        overload_exc = genai_errors.APIError(
+            503,
+            {"error": {"code": 503, "status": "UNAVAILABLE", "message": "Service overloaded"}},
+        )
+        fallback_response = MagicMock()
+        fallback_response.parsed = GeminiResumeCritique(
+            overall_summary="Recovered via verified fallback model."
+        )
+
+        def _generate_side_effect(*, model, contents, config):
+            if model == "gemini-4-neon":
+                raise overload_exc
+            return fallback_response
+
+        fake_client.models.generate_content.side_effect = _generate_side_effect
+        fake_meta = MagicMock()
+        fake_meta.supported_actions = ["generateContent"]
+        fake_client.models.get.return_value = fake_meta
+
+        with (
+            patch.object(provider, "_get_resume_client", return_value=fake_client),
+            patch("app.ai.providers.gemini_provider.time.sleep", return_value=None),
+        ):
+            result = provider.analyze_resume("Jane Doe\nPython FastAPI", target_role="Backend Developer")
+
+        self.assertEqual(result.status, "succeeded")
+        self.assertEqual(result.model, "gemini-3.8-flash")
+        self.assertIn("verified fallback model", result.critique.overall_summary)
+        fake_client.models.get.assert_called_once_with(model="gemini-3.8-flash")
+
+    def test_analyze_resume_retries_on_timeout_then_returns_timeout_code(self):
+        provider = GeminiAIProvider(api_key="fake-key", model="gemini-4-neon")
+        fake_client = MagicMock()
+        fake_client.models.generate_content.side_effect = TimeoutError("Read timed out")
+
+        with (
+            patch.object(provider, "_get_resume_client", return_value=fake_client),
+            patch("app.ai.providers.gemini_provider.time.sleep", return_value=None) as mock_sleep,
+        ):
+            result = provider.analyze_resume("Jane Doe\nPython FastAPI", target_role="Backend Developer")
+
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "GEMINI_TIMEOUT")
+        self.assertEqual(result.http_status, 504)
+        self.assertEqual(fake_client.models.generate_content.call_count, 3)
+        self.assertEqual(mock_sleep.call_count, 2)
+
+    def test_settings_prefers_gemini_api_key_and_gemini_model(self):
+        import os
+        from app.core.config import get_settings
+
+        get_settings.cache_clear()
+        with patch.dict(
+            os.environ,
+            {
+                "GEMINI_API_KEY": "test-neon-key",
+                "GEMINI_MODEL": "gemini-4-neon",
+                "AI_PROVIDER": "",
+            },
+            clear=False,
+        ):
+            loaded = get_settings()
+            self.assertEqual(loaded.ai_api_key, "test-neon-key")
+            self.assertEqual(loaded.ai_model, "gemini-4-neon")
+            self.assertEqual(loaded.ai_provider, "gemini")
+        get_settings.cache_clear()
+
+    def test_long_retry_delay_429_classified_as_quota_exhausted_no_retry(self):
+        provider = GeminiAIProvider(api_key="fake-key", model="gemini-4-neon")
+        fake_client = MagicMock()
+        quota_exc = genai_errors.APIError(
+            429,
+            {
+                "error": {
+                    "code": 429,
+                    "status": "RESOURCE_EXHAUSTED",
+                    "message": "Rate limit exceeded. Retry in 48772s.",
+                }
+            },
+        )
+        fake_client.models.generate_content.side_effect = quota_exc
+
+        with patch.object(provider, "_get_resume_client", return_value=fake_client):
+            result = provider.analyze_resume("Jane Doe\nPython FastAPI", target_role="Backend Developer")
+
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_code, "GEMINI_QUOTA_EXHAUSTED")
+        self.assertEqual(result.http_status, 429)
+        self.assertEqual(fake_client.models.generate_content.call_count, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

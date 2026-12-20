@@ -83,6 +83,7 @@ def _run_gemini_job(
     api_key: str,
     model_name: str,
     timeout_ms: int,
+    fallback_model: str = "",
 ) -> None:
     """Execute Gemini critique (and private PDF storage upload) in a background worker thread."""
     with _jobs_lock:
@@ -101,7 +102,10 @@ def _run_gemini_job(
             _upload_pdf_to_private_storage, user_id, safe_name, file_bytes
         )
         provider = get_cached_gemini_provider(
-            api_key=api_key, model=model_name, timeout_ms=timeout_ms
+            api_key=api_key,
+            model=model_name,
+            timeout_ms=timeout_ms,
+            fallback_model=fallback_model or None,
         )
         gemini_result = provider.analyze_resume(
             raw_text=raw_text,
@@ -217,7 +221,8 @@ def create_analysis_job(
 
     provider_name = (active_settings.ai_provider or "").strip().lower()
     api_key = (active_settings.ai_api_key or "").strip()
-    model_name = (active_settings.ai_model or "gemini-3.8-flash").strip()
+    model_name = (active_settings.ai_model or "gemini-4-neon").strip()
+    fallback_model = (active_settings.ai_fallback_model or "").strip()
     timeout_ms = active_settings.ai_request_timeout_ms
     max_runtime_sec = max(
         MAX_JOB_RUNTIME_SEC,
@@ -279,6 +284,7 @@ def create_analysis_job(
             api_key,
             model_name,
             timeout_ms,
+            fallback_model,
         )
         return job_data.model_copy(deep=True)
 
@@ -290,7 +296,7 @@ def create_analysis_job(
     err_msg = (
         f"AI_PROVIDER is set to '{active_settings.ai_provider}', not 'gemini'."
         if provider_name and provider_name != "gemini"
-        else "Google Gemini is not configured. Set AI_PROVIDER=gemini, AI_API_KEY, and AI_MODEL in backend/.env."
+        else "Google Gemini is not configured. Set GEMINI_API_KEY and GEMINI_MODEL in your backend environment variables."
     )
     unconfigured_gemini = GeminiAnalysisBlock(
         status="unconfigured",

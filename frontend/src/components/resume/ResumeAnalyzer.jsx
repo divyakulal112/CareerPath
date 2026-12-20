@@ -100,13 +100,31 @@ function GeminiAnalysisSection({
           {status === "failed" ? <XCircle size={18} /> : <ShieldAlert size={18} />}
           <div style={{ flex: 1 }}>
             <strong>
-              {status === "failed"
-                ? "Google Gemini could not complete this analysis"
-                : "Google Gemini is not active for this analysis"}
+              {status !== "failed"
+                ? "Google Gemini is not active for this analysis"
+                : gemini?.error_code === "GEMINI_AUTH_ERROR"
+                ? "Gemini API authentication failed (HTTP 401/403)"
+                : gemini?.error_code === "GEMINI_MODEL_NOT_FOUND"
+                ? `Configured Gemini model '${gemini?.model || "unknown"}' was not found (HTTP 404)`
+                : gemini?.error_code === "GEMINI_INVALID_REQUEST"
+                ? "Gemini rejected the analysis request (HTTP 400)"
+                : gemini?.error_code === "GEMINI_QUOTA_EXHAUSTED"
+                ? "Google Gemini quota exhausted (HTTP 429)"
+                : gemini?.error_code === "GEMINI_RATE_LIMIT" ||
+                  gemini?.error_code === "GEMINI_RATE_LIMIT_RPM" ||
+                  gemini?.error_code === "GEMINI_RATE_LIMIT_TPM"
+                ? "Google Gemini rate limit reached (HTTP 429)"
+                : gemini?.error_code === "GEMINI_TIMEOUT"
+                ? "Google Gemini timed out before completing the review"
+                : gemini?.error_code === "GEMINI_SERVER_ERROR"
+                ? "Google Gemini returned a temporary server error (HTTP 500)"
+                : gemini?.error_code === "EMPTY_RESUME_TEXT"
+                ? "No selectable text found in PDF for Gemini review"
+                : "Google Gemini could not complete this analysis"}
             </strong>
             <p>
               {gemini?.error_message ||
-                "Configure AI_PROVIDER=gemini, AI_API_KEY, and AI_MODEL in backend/.env to enable contextual Gemini analysis."}
+                "Configure GEMINI_API_KEY and GEMINI_MODEL in your backend environment variables to enable contextual Gemini analysis."}
             </p>
             {status === "failed" && canRetryAnalysis && onRetryAnalysis && (
               <div style={{ marginTop: "10px" }}>

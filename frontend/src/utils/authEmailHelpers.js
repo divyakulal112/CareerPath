@@ -1,12 +1,6 @@
-const COOLDOWN_PREFIX = "careermind_email_cooldown_";
-
-export const DEFAULT_EMAIL_COOLDOWN_SEC = 60;
-export const RATE_LIMIT_COOLDOWN_SEC = 180;
-
 /**
- * Resolve the absolute redirect URL for Supabase auth emails (signup confirmation
- * and password reset). Prefers VITE_SITE_URL when set, otherwise falls back to
- * the live browser origin so production links always point to the deployed site.
+ * Resolve the absolute redirect URL for Supabase password reset emails.
+ * Prefers VITE_SITE_URL when set, otherwise falls back to the live browser origin.
  */
 export function getAuthRedirectUrl(path = "/login") {
   const configuredSiteUrl = (import.meta.env.VITE_SITE_URL || "")
@@ -57,8 +51,7 @@ export function isServerError(err) {
 
 /**
  * Supabase returns HTTP 200 with an empty `identities` array when signup is
- * attempted for an email that is already registered (when email enumeration
- * protection is enabled) and does NOT send a new verification email.
+ * attempted for an already-registered email.
  */
 export function isExistingUserSignupResponse(data) {
   return Boolean(
@@ -69,13 +62,13 @@ export function isExistingUserSignupResponse(data) {
 }
 
 /**
- * Format Signup & Resend errors with honest, specific classification.
+ * Format Signup errors clearly without fabricating success.
  */
 export function formatAuthSignupError(err, fallbackMessage = "Signup failed.") {
   if (!err) return fallbackMessage;
 
   if (isEmailRateLimitError(err)) {
-    return "Email rate limit exceeded. Please wait a few minutes before requesting another email, and check your inbox or spam folder for the previous link.";
+    return "Too many registration attempts. Please wait a few minutes and try again.";
   }
 
   const code = String(err.code || "").toLowerCase();
@@ -87,24 +80,15 @@ export function formatAuthSignupError(err, fallbackMessage = "Signup failed.") {
     message.includes("already registered") ||
     message.includes("already exists")
   ) {
-    return "An account with this email already exists. Please sign in instead, or use Forgot password if you need to recover access.";
-  }
-
-  if (
-    message.includes("error sending confirmation email") ||
-    message.includes("error sending magic link") ||
-    message.includes("error sending recovery email") ||
-    message.includes("smtp")
-  ) {
-    return "We couldn't send the verification email due to a server email configuration issue. Please try again later or contact the administrator.";
+    return "An account with this email already exists. Please sign in instead.";
   }
 
   if (message.includes("database error saving new user")) {
-    return "Registration could not be completed due to a temporary server database error. Please try again shortly.";
+    return "Registration could not be completed due to a server database error. Please try again shortly.";
   }
 
   if (isServerError(err)) {
-    return "Temporary authentication server error (500). Your account was not created—please try again shortly.";
+    return "Temporary authentication server error. Your account was not created—please try again shortly.";
   }
 
   return err.message || fallbackMessage;
@@ -112,17 +96,17 @@ export function formatAuthSignupError(err, fallbackMessage = "Signup failed.") {
 
 /**
  * Format Login errors with distinct messages for invalid credentials,
- * unverified email, account not found, rate limits, and 5xx server errors.
+ * legacy unconfirmed accounts, account not found, rate limits, and 5xx errors.
  */
 export function formatAuthLoginError(err, fallbackMessage = "Login failed.") {
   if (!err) return fallbackMessage;
 
   if (isEmailRateLimitError(err)) {
-    return "Too many login or email requests. Please wait a few minutes before trying again.";
+    return "Too many login attempts. Please wait a few minutes before trying again.";
   }
 
   if (isEmailNotConfirmedError(err)) {
-    return "Your email address is not verified yet. Open the verification link in your inbox, or request a new verification email below.";
+    return "This account was created before email confirmation was disabled and is still unconfirmed. Please contact your administrator or sign up with a different email.";
   }
 
   const code = String(err.code || "").toLowerCase();
@@ -151,78 +135,28 @@ export function formatAuthLoginError(err, fallbackMessage = "Login failed.") {
   return err.message || fallbackMessage;
 }
 
-export function formatAuthEmailError(err, fallbackMessage) {
-  return formatAuthSignupError(err, fallbackMessage);
-}
-
 /**
- * Read Supabase auth redirect error parameters (e.g. expired verification link)
- * from URL hash or query string without exposing tokens.
+ * Format password-reset email errors honestly (including when SMTP / email delivery is unavailable).
  */
-export function parseAuthCallbackErrorFromUrl() {
-  if (typeof window === "undefined") return null;
+export function formatPasswordResetError(
+  err,
+  fallbackMessage = "Unable to send password reset email."
+) {
+  if (!err) return fallbackMessage;
 
-  const sources = [];
-  if (window.location.hash && window.location.hash.length > 1) {
-    sources.push(new URLSearchParams(window.location.hash.slice(1)));
-  }
-  if (window.location.search && window.location.search.length > 1) {
-    sources.push(new URLSearchParams(window.location.search.slice(1)));
-  }
-
-  for (const params of sources) {
-    const errorCode = (params.get("error_code") || "").toLowerCase();
-    const error = (params.get("error") || "").toLowerCase();
-    const description = params.get("error_description") || "";
-
-    if (errorCode || error) {
-      if (
-        errorCode === "otp_expired" ||
-        description.toLowerCase().includes("expired") ||
-        description.toLowerCase().includes("invalid")
-      ) {
-        return {
-          isExpiredLink: true,
-          message:
-            "Your verification or reset link has expired or was already used. Enter your email and sign in, or request a new verification email.",
-        };
-      }
-      return {
-        isExpiredLink: false,
-        message:
-          description.replace(/\+/g, " ") ||
-          "Authentication link could not be verified. Please try again.",
-      };
-    }
+  if (isEmailRateLimitError(err)) {
+    return "Password reset email rate limit reached. Please wait a few minutes before trying again.";
   }
 
-  return null;
-}
-
-export function getRemainingCooldownSec(actionKey) {
-  if (typeof window === "undefined" || !window.localStorage) return 0;
-  try {
-    const raw = window.localStorage.getItem(`${COOLDOWN_PREFIX}${actionKey}`);
-    const expiresAt = Number(raw || 0);
-    if (!expiresAt || Number.isNaN(expiresAt)) return 0;
-    const remaining = Math.ceil((expiresAt - Date.now()) / 1000);
-    return remaining > 0 ? remaining : 0;
-  } catch {
-    return 0;
+  const message = String(err.message || "").toLowerCase();
+  if (
+    message.includes("error sending recovery email") ||
+    message.includes("error sending") ||
+    message.includes("smtp") ||
+    isServerError(err)
+  ) {
+    return "Password reset email delivery is currently unavailable on the server. Please contact your administrator for assistance.";
   }
-}
 
-export function startEmailCooldown(actionKey, seconds = DEFAULT_EMAIL_COOLDOWN_SEC) {
-  const safeSeconds = Math.max(1, Number(seconds) || DEFAULT_EMAIL_COOLDOWN_SEC);
-  if (typeof window !== "undefined" && window.localStorage) {
-    try {
-      window.localStorage.setItem(
-        `${COOLDOWN_PREFIX}${actionKey}`,
-        String(Date.now() + safeSeconds * 1000)
-      );
-    } catch {
-      // Ignore storage errors (private mode / quota)
-    }
-  }
-  return safeSeconds;
+  return err.message || fallbackMessage;
 }

@@ -28,13 +28,14 @@ from app.schemas.resume import GeminiAnalysisBlock, GeminiResumeCritique
 from app.services.resume_parser import prepare_resume_text_for_llm
 
 MAX_RESUME_CHARS_FOR_LLM = 6000
+DEFAULT_GEMINI_MODEL = "gemini-4-neon"
 MAX_OUTPUT_TOKENS = 4096
 RESUME_MAX_OUTPUT_TOKENS = 2048
 DEFAULT_REQUEST_TIMEOUT_MS = 60000  # 60s per attempt (general background calls)
 RESUME_REQUEST_TIMEOUT_MS = 45000  # Default per-attempt timeout for resume analysis (configurable via AI_REQUEST_TIMEOUT_MS)
 INTERACTIVE_OPENING_TIMEOUT_MS = 22000  # 22s fast interactive timeout for first question
 MAX_SDK_RETRY_ATTEMPTS = 3  # 1 initial request + up to 2 transient retries
-MAX_RESUME_ATTEMPTS = 2  # 1 initial + at most 1 bounded retry for transient failures
+MAX_RESUME_ATTEMPTS = 3  # 1 initial + up to 2 bounded exponential-backoff retries for transient failures
 MAX_RESUME_RETRY_AFTER_SEC = 10.0  # Do not wait longer than 10s on Retry-After in resume jobs
 MAX_OPENING_RATE_LIMIT_ATTEMPTS = 2  # 1 initial + at most 1 bounded retry for temporary 429
 MAX_INLINE_RETRY_AFTER_SEC = 8.0  # Do not block an interactive HTTP request longer than 8s waiting for Retry-After
@@ -153,19 +154,25 @@ class GeminiAIProvider(BaseAIProvider):
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-3.8-flash",
+        model: str = DEFAULT_GEMINI_MODEL,
         timeout_ms: int = DEFAULT_REQUEST_TIMEOUT_MS,
         max_attempts: int = MAX_SDK_RETRY_ATTEMPTS,
         max_output_tokens: int = MAX_OUTPUT_TOKENS,
+        fallback_model: Optional[str] = None,
     ) -> None:
         self._api_key = (api_key or "").strip()
-        self.model = (model or "gemini-3.8-flash").strip()
+        self.model = (model or DEFAULT_GEMINI_MODEL).strip()
+        cleaned_fallback = (fallback_model or "").strip()
+        self.fallback_model = (
+            cleaned_fallback if cleaned_fallback and cleaned_fallback != self.model else None
+        )
         self.timeout_ms = max(5000, int(timeout_ms))
         self.max_attempts = max(1, min(int(max_attempts), 4))
         self.max_output_tokens = max(400, int(max_output_tokens))
         self._shared_client: Optional[genai.Client] = None
         self._interactive_client: Optional[genai.Client] = None
         self._resume_client: Optional[genai.Client] = None
+        self._verified_models: dict[str, bool] = {}
 
     def is_configured(self) -> bool:
         return bool(self._api_key)
@@ -240,27 +247,51 @@ class GeminiAIProvider(BaseAIProvider):
         base = min(RETRY_INITIAL_DELAY_SEC * (RETRY_EXP_BASE ** (attempt - 1)), 5.0)
         return base + random.uniform(0.1, 0.5)
 
-    def _format_resume_error_message(self, exc: Exception, info: GeminiErrorClassification) -> str:
-        """Build a concise, user-friendly error message for resume analysis failures."""
-        if isinstance(exc, genai_errors.APIError):
-            status_code = getattr(exc, "code", None)
-            status_text = str(getattr(exc, "status", "") or "").upper()
-            err_text = str(exc).lower()
+    def _is_model_available(self, client: genai.Client, model_name: str) -> bool:
+        """Verify that a fallback model exists for the configured API key and supports generateContent."""
+        if model_name in self._verified_models:
+            return self._verified_models[model_name]
+        try:
+            meta = client.models.get(model=model_name)
+            actions = getattr(meta, "supported_actions", None)
+            if isinstance(actions, (list, tuple, set)) and actions:
+                supported = any("generatecontent" in str(a).lower() for a in actions)
+            else:
+                supported = meta is not None
+            self._verified_models[model_name] = bool(supported)
+            return bool(supported)
+        except Exception:
+            self._verified_models[model_name] = False
+            return False
 
-            if status_code in {401, 403} or "api_key" in err_text or "permission" in err_text:
-                return "Gemini API key was rejected (invalid key or insufficient permissions)."
-            if status_code == 400 or status_text == "INVALID_ARGUMENT":
-                return "Gemini rejected the analysis request as invalid. Deterministic checks remain available below."
-            if status_code == 404 or status_text == "NOT_FOUND":
-                return (
-                    f"Configured Gemini model '{self.model}' was not found. "
-                    "Check AI_MODEL in backend/.env."
-                )
+    def _format_resume_error_message(
+        self,
+        exc: Exception,
+        info: GeminiErrorClassification,
+        active_model: Optional[str] = None,
+    ) -> str:
+        """Build a concise, accurate error message for resume analysis failures."""
+        model_label = active_model or self.model
 
+        if info.code == "GEMINI_AUTH_ERROR":
+            return (
+                f"Gemini authentication or model access was rejected for '{model_label}' (HTTP {info.http_status or 401}). "
+                "Verify GEMINI_API_KEY and model permissions in your backend environment variables."
+            )
+        if info.code == "GEMINI_INVALID_REQUEST":
+            return (
+                "Gemini rejected the resume analysis request (HTTP 400). "
+                "Deterministic PyMuPDF checks remain available below."
+            )
+        if info.code == "GEMINI_MODEL_NOT_FOUND":
+            return (
+                f"Configured Gemini model '{model_label}' was not found or is unavailable to this API key (HTTP 404). "
+                "Verify GEMINI_MODEL in your backend environment variables."
+            )
         if info.code == "GEMINI_QUOTA_EXHAUSTED":
             return (
-                f"Google Gemini quota for '{self.model}' is exhausted (HTTP 429). "
-                "Deterministic PyMuPDF checks remain available below—please check your API quota or try again later."
+                f"Google Gemini quota for '{model_label}' is exhausted (HTTP 429). "
+                "Deterministic PyMuPDF checks remain available below—please check your API quota or billing."
             )
         if info.code in {"GEMINI_RATE_LIMIT", "GEMINI_RATE_LIMIT_RPM", "GEMINI_RATE_LIMIT_TPM"}:
             wait_hint = (
@@ -274,17 +305,74 @@ class GeminiAIProvider(BaseAIProvider):
             )
         if info.code == "GEMINI_TIMEOUT":
             return (
-                f"Google Gemini ({self.model}) timed out before finishing the review. "
+                f"Google Gemini ({model_label}) timed out before finishing the review (HTTP 504). "
                 "Deterministic PyMuPDF checks remain available below—please click Retry."
+            )
+        if info.code == "GEMINI_SERVER_ERROR":
+            return (
+                f"Google Gemini returned a temporary server error (HTTP {info.http_status or 500}) for '{model_label}'. "
+                "Deterministic PyMuPDF checks remain available below—please click Retry shortly."
             )
         if info.code == "GEMINI_UNAVAILABLE":
             return (
-                f"Google Gemini ({self.model}) is temporarily overloaded or unavailable. "
+                f"Google Gemini ({model_label}) is temporarily overloaded or unavailable (HTTP {info.http_status or 503}). "
                 "Deterministic PyMuPDF checks remain available below—please click Retry shortly."
             )
         return (
             f"Google Gemini analysis could not be completed ({type(exc).__name__}). "
             "Deterministic PyMuPDF checks remain available below—please click Retry."
+        )
+
+    def _run_resume_generate(
+        self,
+        client: genai.Client,
+        model_name: str,
+        user_prompt: str,
+        config: genai_types.GenerateContentConfig,
+        role_label: str,
+        started: float,
+        attempt: int,
+        char_count: int,
+    ) -> GeminiAnalysisBlock:
+        response = client.models.generate_content(
+            model=model_name,
+            contents=user_prompt,
+            config=config,
+        )
+        elapsed_ms = int((time.perf_counter() - started) * 1000)
+
+        parsed = getattr(response, "parsed", None)
+        if isinstance(parsed, GeminiResumeCritique):
+            critique = parsed
+        else:
+            raw_json = (getattr(response, "text", None) or "").strip()
+            if not raw_json:
+                return GeminiAnalysisBlock(
+                    status="failed",
+                    provider=self.provider_name,
+                    model=model_name,
+                    duration_ms=elapsed_ms,
+                    error_code="GEMINI_EMPTY_RESPONSE",
+                    error_message="Gemini returned an empty response. Deterministic checks remain available below.",
+                )
+            critique = GeminiResumeCritique.model_validate(json.loads(raw_json))
+
+        if not critique.role_suitability.target_role:
+            critique.role_suitability.target_role = role_label
+
+        logger.info(
+            "gemini_resume_analysis attempt=%d model=%s chars=%d latency_ms=%d status=succeeded",
+            attempt,
+            model_name,
+            char_count,
+            elapsed_ms,
+        )
+        return GeminiAnalysisBlock(
+            status="succeeded",
+            provider=self.provider_name,
+            model=model_name,
+            duration_ms=elapsed_ms,
+            critique=critique,
         )
 
     def analyze_resume(
@@ -298,7 +386,8 @@ class GeminiAIProvider(BaseAIProvider):
                 status="unconfigured",
                 provider=self.provider_name,
                 model=self.model,
-                error_message="AI_API_KEY is not configured in backend/.env.",
+                error_code="GEMINI_UNCONFIGURED",
+                error_message="GEMINI_API_KEY is not configured in backend environment variables.",
             )
 
         trimmed_text = prepare_resume_text_for_llm(
@@ -309,6 +398,7 @@ class GeminiAIProvider(BaseAIProvider):
                 status="failed",
                 provider=self.provider_name,
                 model=self.model,
+                error_code="EMPTY_RESUME_TEXT",
                 error_message="No selectable text could be extracted from this PDF for Gemini to review.",
             )
 
@@ -323,52 +413,28 @@ class GeminiAIProvider(BaseAIProvider):
         started = time.perf_counter()
         retryable_codes = {
             "GEMINI_TIMEOUT",
+            "GEMINI_SERVER_ERROR",
             "GEMINI_UNAVAILABLE",
             "GEMINI_RATE_LIMIT",
             "GEMINI_RATE_LIMIT_RPM",
             "GEMINI_RATE_LIMIT_TPM",
         }
+        fallback_eligible_codes = retryable_codes | {"GEMINI_MODEL_NOT_FOUND"}
+
+        last_exc: Optional[Exception] = None
+        last_info: Optional[GeminiErrorClassification] = None
 
         for attempt in range(1, MAX_RESUME_ATTEMPTS + 1):
             try:
-                response = client.models.generate_content(
-                    model=self.model,
-                    contents=user_prompt,
+                return self._run_resume_generate(
+                    client=client,
+                    model_name=self.model,
+                    user_prompt=user_prompt,
                     config=config,
-                )
-                elapsed_ms = int((time.perf_counter() - started) * 1000)
-
-                parsed = getattr(response, "parsed", None)
-                if isinstance(parsed, GeminiResumeCritique):
-                    critique = parsed
-                else:
-                    raw_json = (getattr(response, "text", None) or "").strip()
-                    if not raw_json:
-                        return GeminiAnalysisBlock(
-                            status="failed",
-                            provider=self.provider_name,
-                            model=self.model,
-                            duration_ms=elapsed_ms,
-                            error_message="Gemini returned an empty response. Deterministic checks remain available below.",
-                        )
-                    critique = GeminiResumeCritique.model_validate(json.loads(raw_json))
-
-                if not critique.role_suitability.target_role:
-                    critique.role_suitability.target_role = role_label
-
-                logger.info(
-                    "gemini_resume_analysis attempt=%d model=%s chars=%d latency_ms=%d status=succeeded",
-                    attempt,
-                    self.model,
-                    len(trimmed_text),
-                    elapsed_ms,
-                )
-                return GeminiAnalysisBlock(
-                    status="succeeded",
-                    provider=self.provider_name,
-                    model=self.model,
-                    duration_ms=elapsed_ms,
-                    critique=critique,
+                    role_label=role_label,
+                    started=started,
+                    attempt=attempt,
+                    char_count=len(trimmed_text),
                 )
             except (ValidationError, json.JSONDecodeError):
                 elapsed_ms = int((time.perf_counter() - started) * 1000)
@@ -383,10 +449,13 @@ class GeminiAIProvider(BaseAIProvider):
                     provider=self.provider_name,
                     model=self.model,
                     duration_ms=elapsed_ms,
+                    error_code="GEMINI_MALFORMED_RESPONSE",
                     error_message="Gemini returned a malformed response that could not be parsed safely. Deterministic checks remain available below.",
                 )
             except Exception as exc:
                 info = self.classify_gemini_error(exc)
+                last_exc = exc
+                last_info = info
                 elapsed_ms = int((time.perf_counter() - started) * 1000)
                 api_status = (
                     str(getattr(exc, "status", "") or "none").upper()
@@ -428,22 +497,71 @@ class GeminiAIProvider(BaseAIProvider):
                     if delay is not None:
                         time.sleep(delay)
                         continue
+                break
 
+        # Safe fallback model — ONLY if configured, eligible, and verified available to this API key
+        if (
+            self.fallback_model
+            and last_info is not None
+            and last_info.code in fallback_eligible_codes
+            and self._is_model_available(client, self.fallback_model)
+        ):
+            logger.info(
+                "gemini_resume_analysis fallback_triggered primary_model=%s fallback_model=%s reason=%s",
+                self.model,
+                self.fallback_model,
+                last_info.code,
+            )
+            try:
+                return self._run_resume_generate(
+                    client=client,
+                    model_name=self.fallback_model,
+                    user_prompt=user_prompt,
+                    config=config,
+                    role_label=role_label,
+                    started=started,
+                    attempt=MAX_RESUME_ATTEMPTS + 1,
+                    char_count=len(trimmed_text),
+                )
+            except Exception as fallback_exc:
+                fallback_info = self.classify_gemini_error(fallback_exc)
+                elapsed_ms = int((time.perf_counter() - started) * 1000)
+                logger.warning(
+                    "gemini_resume_analysis fallback_failed model=%s status_code=%s category=%s",
+                    self.fallback_model,
+                    fallback_info.http_status,
+                    fallback_info.code,
+                )
                 return GeminiAnalysisBlock(
                     status="failed",
                     provider=self.provider_name,
-                    model=self.model,
+                    model=self.fallback_model,
                     duration_ms=elapsed_ms,
-                    error_message=self._format_resume_error_message(exc, info),
+                    error_code=fallback_info.code,
+                    http_status=fallback_info.http_status,
+                    error_message=self._format_resume_error_message(
+                        fallback_exc, fallback_info, active_model=self.fallback_model
+                    ),
                 )
 
-        # Defensive fallback (loop always returns above)
         elapsed_ms = int((time.perf_counter() - started) * 1000)
+        if last_exc is not None and last_info is not None:
+            return GeminiAnalysisBlock(
+                status="failed",
+                provider=self.provider_name,
+                model=self.model,
+                duration_ms=elapsed_ms,
+                error_code=last_info.code,
+                http_status=last_info.http_status,
+                error_message=self._format_resume_error_message(last_exc, last_info),
+            )
+
         return GeminiAnalysisBlock(
             status="failed",
             provider=self.provider_name,
             model=self.model,
             duration_ms=elapsed_ms,
+            error_code="GEMINI_UNAVAILABLE",
             error_message="Google Gemini analysis could not be completed. Please click Retry.",
         )
 
@@ -639,8 +757,9 @@ class GeminiAIProvider(BaseAIProvider):
                     else " Please wait a moment and click Retry."
                 )
 
-                # Daily / project / zero-limit quota exhaustion — do NOT repeatedly retry
-                is_daily_or_project_exhausted = zero_limit or any(
+                # Daily / project / zero-limit / long-window (>=5 min) quota exhaustion — do NOT retry
+                is_long_cooldown = retry_after is not None and retry_after >= 300.0
+                is_daily_or_project_exhausted = zero_limit or is_long_cooldown or any(
                     marker in quota_text
                     for marker in (
                         "perday",
@@ -657,8 +776,12 @@ class GeminiAIProvider(BaseAIProvider):
                         "plan and billing",
                     )
                 )
-                if is_daily_or_project_exhausted and not any(
-                    m in quota_text for m in ("perminute", "per_minute", "requestsperminute", "tokensperminute")
+                if is_daily_or_project_exhausted and (
+                    is_long_cooldown
+                    or not any(
+                        m in quota_text
+                        for m in ("perminute", "per_minute", "requestsperminute", "tokensperminute")
+                    )
                 ):
                     return GeminiErrorClassification(
                         code="GEMINI_QUOTA_EXHAUSTED",
@@ -707,13 +830,40 @@ class GeminiAIProvider(BaseAIProvider):
                     retry_after_seconds=retry_after,
                 )
 
-            if code in {401, 403}:
+            if code == 400 or status_text == "INVALID_ARGUMENT":
+                return GeminiErrorClassification(
+                    code="GEMINI_INVALID_REQUEST",
+                    message="Gemini rejected the request as invalid (HTTP 400).",
+                    http_status=400,
+                    retryable=False,
+                    retry_after_seconds=None,
+                )
+
+            if code in {401, 403} or status_text in {"UNAUTHENTICATED", "PERMISSION_DENIED"}:
                 return GeminiErrorClassification(
                     code="GEMINI_AUTH_ERROR",
                     message="Gemini API key was rejected (HTTP 401/403). Check backend AI_API_KEY configuration.",
-                    http_status=int(code),
+                    http_status=int(code) if isinstance(code, int) else 401,
                     retryable=False,
                     retry_after_seconds=None,
+                )
+
+            if code == 404 or status_text == "NOT_FOUND":
+                return GeminiErrorClassification(
+                    code="GEMINI_MODEL_NOT_FOUND",
+                    message=f"Configured Gemini model '{self.model}' was not found (HTTP 404).",
+                    http_status=404,
+                    retryable=False,
+                    retry_after_seconds=None,
+                )
+
+            if code == 500 or status_text == "INTERNAL":
+                return GeminiErrorClassification(
+                    code="GEMINI_SERVER_ERROR",
+                    message=f"Gemini ({self.model}) encountered a temporary internal server error (HTTP 500). Please click Retry.",
+                    http_status=500,
+                    retryable=True,
+                    retry_after_seconds=retry_after,
                 )
 
             if code == 503 or status_text == "UNAVAILABLE":
@@ -1298,20 +1448,22 @@ class GeminiAIProvider(BaseAIProvider):
 
 
 _provider_cache_lock = threading.Lock()
-_provider_cache: dict[Tuple[str, str, int], GeminiAIProvider] = {}
+_provider_cache: dict[Tuple[str, str, int, str], GeminiAIProvider] = {}
 
 
 def get_cached_gemini_provider(
     api_key: str,
-    model: str,
+    model: str = DEFAULT_GEMINI_MODEL,
     timeout_ms: int = RESUME_REQUEST_TIMEOUT_MS,
+    fallback_model: Optional[str] = None,
 ) -> GeminiAIProvider:
-    """Return a shared GeminiAIProvider instance per (api_key, model, timeout_ms) to reuse HTTP pools."""
+    """Return a shared GeminiAIProvider instance per (api_key, model, timeout_ms, fallback_model)."""
     normalized_timeout = max(5000, min(int(timeout_ms), 180000))
     cache_key = (
         (api_key or "").strip(),
-        (model or "gemini-3.8-flash").strip(),
+        (model or DEFAULT_GEMINI_MODEL).strip(),
         normalized_timeout,
+        (fallback_model or "").strip(),
     )
     with _provider_cache_lock:
         provider = _provider_cache.get(cache_key)
@@ -1320,6 +1472,7 @@ def get_cached_gemini_provider(
                 api_key=cache_key[0],
                 model=cache_key[1],
                 timeout_ms=cache_key[2],
+                fallback_model=cache_key[3] or None,
             )
             _provider_cache[cache_key] = provider
         return provider

@@ -63,7 +63,8 @@ class Settings(BaseModel):
 
     ai_provider: str = Field(default="")
     ai_api_key: str = Field(default="", repr=False)
-    ai_model: str = Field(default="gemini-3.5-flash-lite")
+    ai_model: str = Field(default="gemini-4-neon")
+    ai_fallback_model: str = Field(default="")
     ai_request_timeout_ms: int = Field(default=45000)
 
     @field_validator("ai_request_timeout_ms")
@@ -98,6 +99,27 @@ def get_settings() -> Settings:
     except ValueError:
         ai_request_timeout_ms = 45000
 
+    resolved_ai_api_key = (
+        os.getenv("GEMINI_API_KEY")
+        or os.getenv("AI_API_KEY")
+        or os.getenv("GOOGLE_API_KEY")
+        or ""
+    ).strip().strip('"').strip("'")
+    resolved_ai_provider = (
+        os.getenv("AI_PROVIDER", "").strip()
+        or ("gemini" if resolved_ai_api_key else "")
+    )
+    resolved_ai_model = (
+        (os.getenv("GEMINI_MODEL") or os.getenv("AI_MODEL") or "gemini-4-neon")
+        .strip()
+        .strip('"')
+        .strip("'")
+        or "gemini-4-neon"
+    )
+    resolved_ai_fallback_model = (
+        os.getenv("AI_FALLBACK_MODEL", "").strip().strip('"').strip("'")
+    )
+
     return Settings(
         app_name=os.getenv("APP_NAME", "CareerMind API"),
         app_description=os.getenv(
@@ -110,8 +132,9 @@ def get_settings() -> Settings:
         port=port,
         allowed_origins=_parse_origins(os.getenv("ALLOWED_ORIGINS")),
         allowed_origin_regex=(os.getenv("ALLOWED_ORIGIN_REGEX") or "").strip() or None,
-        ai_provider=os.getenv("AI_PROVIDER", "").strip(),
-        ai_api_key=os.getenv("AI_API_KEY", "").strip(),
-        ai_model=os.getenv("AI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite",
+        ai_provider=resolved_ai_provider,
+        ai_api_key=resolved_ai_api_key,
+        ai_model=resolved_ai_model,
+        ai_fallback_model=resolved_ai_fallback_model,
         ai_request_timeout_ms=ai_request_timeout_ms,
     )
