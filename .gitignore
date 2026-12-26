@@ -27,3 +27,9 @@ pnpm-debug.log*
 .vscode/
 .idea/
 .DS_Store
+
+# .NET build files
+**/bin/
+**/obj/
+**/appsettings.Development.json
+
