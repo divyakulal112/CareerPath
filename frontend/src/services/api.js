@@ -2,7 +2,7 @@ import { supabase } from "../lib/supabase";
 
 const RAW_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").trim();
 const API_BASE_URL = (
-  RAW_API_BASE_URL || (import.meta.env.DEV ? "http://127.0.0.1:8000" : "")
+  RAW_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:5092" : "")
 ).replace(/\/+$/, "");
 
 function buildApiUrl(path) {
