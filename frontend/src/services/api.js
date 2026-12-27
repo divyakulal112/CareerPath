@@ -2,7 +2,7 @@ import { supabase } from "../lib/supabase";
 
 const RAW_API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").trim();
 const API_BASE_URL = (
-  RAW_API_BASE_URL || (import.meta.env.DEV ? "http://127.0.0.1:8000" : "")
+  RAW_API_BASE_URL || (import.meta.env.DEV ? "http://localhost:5092" : "")
 ).replace(/\/+$/, "");
 
 function buildApiUrl(path) {
@@ -222,10 +222,11 @@ export async function getSkills(profileId, accessToken) {
 
 // Add a new skill
 export async function createSkill(skillData, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/skills`, {
+  const response = await authenticatedFetch("/api/skills", {
     method: "POST",
-    headers: authHeaders(accessToken, true),
-    body: JSON.stringify(skillData),
+    body: skillData,
+    json: true,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -240,10 +241,11 @@ export async function createSkill(skillData, accessToken) {
 
 // Update an existing skill
 export async function updateSkill(skillId, skillData, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/skills/${skillId}`, {
+  const response = await authenticatedFetch(`/api/skills/${skillId}`, {
     method: "PATCH",
-    headers: authHeaders(accessToken, true),
-    body: JSON.stringify(skillData),
+    body: skillData,
+    json: true,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -258,9 +260,9 @@ export async function updateSkill(skillId, skillData, accessToken) {
 
 // Delete a skill
 export async function deleteSkill(skillId, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/skills/${skillId}`, {
+  const response = await authenticatedFetch(`/api/skills/${skillId}`, {
     method: "DELETE",
-    headers: authHeaders(accessToken),
+    accessToken,
   });
 
   if (!response.ok) {
@@ -290,10 +292,11 @@ export async function getMyGoals(accessToken, options = {}) {
 }
 
 export async function createGoal(goalData, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/goals`, {
+  const response = await authenticatedFetch("/api/goals", {
     method: "POST",
-    headers: authHeaders(accessToken, true),
-    body: JSON.stringify(goalData),
+    body: goalData,
+    json: true,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -307,10 +310,11 @@ export async function createGoal(goalData, accessToken) {
 }
 
 export async function updateGoal(goalId, goalData, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/goals/${goalId}`, {
+  const response = await authenticatedFetch(`/api/goals/${goalId}`, {
     method: "PATCH",
-    headers: authHeaders(accessToken, true),
-    body: JSON.stringify(goalData),
+    body: goalData,
+    json: true,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -324,9 +328,9 @@ export async function updateGoal(goalId, goalData, accessToken) {
 }
 
 export async function deleteGoal(goalId, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/goals/${goalId}`, {
+  const response = await authenticatedFetch(`/api/goals/${goalId}`, {
     method: "DELETE",
-    headers: authHeaders(accessToken),
+    accessToken,
   });
 
   if (!response.ok) {
@@ -359,10 +363,11 @@ export async function getMyRoadmapTasks(accessToken, options = {}) {
 }
 
 export async function createRoadmapTask(taskData, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/roadmap-tasks`, {
+  const response = await authenticatedFetch("/api/roadmap-tasks", {
     method: "POST",
-    headers: authHeaders(accessToken, true),
-    body: JSON.stringify(taskData),
+    body: taskData,
+    json: true,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -376,10 +381,11 @@ export async function createRoadmapTask(taskData, accessToken) {
 }
 
 export async function updateRoadmapTask(taskId, taskData, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/roadmap-tasks/${taskId}`, {
+  const response = await authenticatedFetch(`/api/roadmap-tasks/${taskId}`, {
     method: "PATCH",
-    headers: authHeaders(accessToken, true),
-    body: JSON.stringify(taskData),
+    body: taskData,
+    json: true,
+    accessToken,
   });
 
   if (!response.ok) {
@@ -393,9 +399,9 @@ export async function updateRoadmapTask(taskId, taskData, accessToken) {
 }
 
 export async function deleteRoadmapTask(taskId, accessToken) {
-  const response = await fetch(`${API_BASE_URL}/api/roadmap-tasks/${taskId}`, {
+  const response = await authenticatedFetch(`/api/roadmap-tasks/${taskId}`, {
     method: "DELETE",
-    headers: authHeaders(accessToken),
+    accessToken,
   });
 
   if (!response.ok) {

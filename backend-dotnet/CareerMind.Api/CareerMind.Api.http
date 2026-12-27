@@ -1,0 +1,7 @@
+@CareerMind.Api_HostAddress = http://localhost:5126
+
+# OpenAPI document (Development only)
+GET {{CareerMind.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###

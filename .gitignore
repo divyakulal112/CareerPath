@@ -16,6 +16,10 @@ backend/.env.example
 dist/
 dist-ssr/
 
+# .NET build output
+**/bin/
+**/obj/
+
 # Logs
 logs/
 *.log
