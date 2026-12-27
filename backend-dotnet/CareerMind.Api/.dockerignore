@@ -1,0 +1,44 @@
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# .NET build artifacts
+**/bin/
+**/obj/
+**/out/
+
+# Local secrets & environment files (NEVER include in Docker image)
+.env
+.env.*
+!.env.example
+secrets.json
+appsettings.Local.json
+appsettings.Production.json
+
+# Python / Node / other repo tooling
+.venv/
+venv/
+__pycache__/
+node_modules/
+
+# Test & coverage outputs
+TestResults/
+coverage/
+*.trx
+*.coverage
+
+# IDE, OS & temporary files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# Documentation / HTTP scratch files not needed at runtime
+*.md
+*.http
