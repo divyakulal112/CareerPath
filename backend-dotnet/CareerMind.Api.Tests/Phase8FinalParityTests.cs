@@ -10,6 +10,7 @@ using CareerMind.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
@@ -256,6 +257,48 @@ public sealed class Phase8FinalParityTests : IDisposable
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
         Assert.False(string.IsNullOrWhiteSpace(doc.RootElement.GetProperty("detail").GetString()));
         Assert.Equal("VALIDATION_ERROR", doc.RootElement.GetProperty("error").GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public void SupabaseConnectionStringResolver_SupportsUriAndKeyValueEnforcesSslAndRejectsPlaceholders()
+    {
+        // 1. Standard Npgsql key-value string with missing SSL mode -> upgraded to Require
+        var kv = SupabaseConnectionStringResolver.Parse(
+            "Host=aws-0-eu-central-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.abc123;Password=s3cr3t!pass;Pooling=true");
+        Assert.True(kv.IsValid);
+        Assert.Equal("npgsql_kv", kv.Format);
+        Assert.Equal(Npgsql.SslMode.Require, kv.SslMode);
+        Assert.True(kv.HasPassword);
+
+        // 2. Supabase postgresql:// URI with URL-encoded password -> converted safely to Npgsql KV + SSL Require
+        var uri = SupabaseConnectionStringResolver.Parse(
+            "postgresql://postgres.abc123:p%40ss%23word@aws-0-eu-central-1.pooler.supabase.com:5432/postgres");
+        Assert.True(uri.IsValid);
+        Assert.Equal("postgres_uri", uri.Format);
+        Assert.Equal("aws-0-eu-central-1.pooler.supabase.com", uri.Host);
+        Assert.Equal(5432, uri.Port);
+        Assert.Equal(Npgsql.SslMode.Require, uri.SslMode);
+        var parsedBack = new Npgsql.NpgsqlConnectionStringBuilder(uri.NormalizedConnectionString);
+        Assert.Equal("p@ss#word", parsedBack.Password);
+
+        // 3. Template placeholder string -> cleanly rejected without leaking secrets
+        var placeholder = SupabaseConnectionStringResolver.Parse(
+            "Host=aws-0-REGION.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.YOUR_PROJECT_REF;Password=YOUR_DB_PASSWORD;SSL Mode=Require");
+        Assert.False(placeholder.IsValid);
+        Assert.Equal("placeholder", placeholder.Format);
+        Assert.Contains("placeholder", placeholder.DiagnosticReason!, StringComparison.OrdinalIgnoreCase);
+
+        // 4. Fallback to DATABASE_URL when ConnectionStrings:Supabase is absent
+        var cfg = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["DATABASE_URL"] = "postgres://postgres.abc123:pw123@aws-0-eu-central-1.pooler.supabase.com:5432/postgres?sslmode=verify-full"
+            })
+            .Build();
+        var fromEnv = SupabaseConnectionStringResolver.Resolve(cfg);
+        Assert.True(fromEnv.IsValid);
+        Assert.Equal("DATABASE_URL", fromEnv.SourceKey);
+        Assert.Equal(Npgsql.SslMode.VerifyFull, fromEnv.SslMode);
     }
 
     private static string NormalizeRoutePattern(string raw)

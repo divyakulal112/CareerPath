@@ -136,16 +136,27 @@ builder.Services.AddCors(options =>
 // ---------------------------------------------------------------------------
 // 3. Existing Supabase PostgreSQL via EF Core 10 + Npgsql (User Secrets / Env)
 // ---------------------------------------------------------------------------
-var supabaseConnectionString = builder.Configuration.GetConnectionString("Supabase");
+var resolvedDbConnection = SupabaseConnectionStringResolver.Resolve(builder.Configuration);
+builder.Services.AddSingleton(resolvedDbConnection);
+
 builder.Services.AddDbContext<CareerMindDbContext>(options =>
 {
-    if (string.IsNullOrWhiteSpace(supabaseConnectionString))
+    if (!resolvedDbConnection.IsValid || string.IsNullOrWhiteSpace(resolvedDbConnection.NormalizedConnectionString))
     {
         options.UseNpgsql();
     }
     else
     {
-        options.UseNpgsql(supabaseConnectionString);
+        options.UseNpgsql(
+            resolvedDbConnection.NormalizedConnectionString,
+            npgsqlOptions =>
+            {
+                npgsqlOptions.CommandTimeout(30);
+                npgsqlOptions.EnableRetryOnFailure(
+                    maxRetryCount: 3,
+                    maxRetryDelay: TimeSpan.FromSeconds(5),
+                    errorCodesToAdd: null);
+            });
     }
 });
 

@@ -1,4 +1,5 @@
 using CareerMind.Api.Data;
+using CareerMind.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,7 @@ namespace CareerMind.Api.Controllers;
 [AllowAnonymous]
 public sealed class HealthController(
     CareerMindDbContext db,
+    ResolvedSupabaseConnection resolvedConnection,
     IHostEnvironment environment,
     ILogger<HealthController> logger) : ControllerBase
 {
@@ -76,10 +78,25 @@ public sealed class HealthController(
 
             return Ok(new { status = "Healthy", database = "Connected" });
         }
+        catch (PostgresException pgEx) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogError(
+                "Database health check failed with PostgreSQL SqlState={SqlState} Host={Host} Port={Port} SslMode={SslMode}.",
+                pgEx.SqlState,
+                resolvedConnection.Host,
+                resolvedConnection.Port,
+                resolvedConnection.SslMode);
+            return DatabaseUnavailable();
+        }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
-            // Npgsql exception messages do not include the password or full connection string.
-            logger.LogError(ex, "Database health check failed ({ExceptionType}).", ex.GetType().Name);
+            logger.LogError(
+                "Database health check failed ({ExceptionType}) Host={Host} Port={Port} SslMode={SslMode} Inner={InnerType}.",
+                ex.GetType().Name,
+                resolvedConnection.Host,
+                resolvedConnection.Port,
+                resolvedConnection.SslMode,
+                ex.InnerException?.GetType().Name ?? "none");
             return DatabaseUnavailable();
         }
     }
@@ -110,9 +127,25 @@ public sealed class HealthController(
                 records = count
             });
         }
+        catch (PostgresException pgEx) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger.LogError(
+                "Database health check (/api/db-health) failed with PostgreSQL SqlState={SqlState} Host={Host} Port={Port}.",
+                pgEx.SqlState,
+                resolvedConnection.Host,
+                resolvedConnection.Port);
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new
+            {
+                detail = "Database connection check failed"
+            });
+        }
         catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
-            logger.LogError(ex, "Database health check (/api/db-health) failed ({ExceptionType}).", ex.GetType().Name);
+            logger.LogError(
+                "Database health check (/api/db-health) failed ({ExceptionType}) Host={Host} Port={Port}.",
+                ex.GetType().Name,
+                resolvedConnection.Host,
+                resolvedConnection.Port);
             return StatusCode(StatusCodes.Status503ServiceUnavailable, new
             {
                 detail = "Database connection check failed"
@@ -122,41 +155,25 @@ public sealed class HealthController(
 
     private bool ValidateConnectionString()
     {
-        var connectionString = db.Database.GetConnectionString();
-        if (string.IsNullOrWhiteSpace(connectionString))
+        if (resolvedConnection.IsValid)
         {
-            logger.LogError("Database health check failed: ConnectionStrings:Supabase is not configured.");
-            return false;
+            return true;
         }
 
-        NpgsqlConnectionStringBuilder csb;
-        try
-        {
-            csb = new NpgsqlConnectionStringBuilder(connectionString);
-        }
-        catch (ArgumentException ex)
-        {
-            logger.LogError(ex, "Database health check failed: ConnectionStrings:Supabase has an invalid Npgsql format.");
-            return false;
-        }
+        // Log strictly non-secret configuration diagnostics for Render / cloud troubleshooting
+        logger.LogError(
+            "Database health check failed: Source={Source} Format={Format} Host={Host} Port={Port} Database={Database} HasUsername={HasUsername} HasPassword={HasPassword} SslMode={SslMode} Reason={Reason}",
+            resolvedConnection.SourceKey,
+            resolvedConnection.Format,
+            resolvedConnection.Host ?? "<missing>",
+            resolvedConnection.Port,
+            resolvedConnection.Database ?? "<missing>",
+            resolvedConnection.HasUsername,
+            resolvedConnection.HasPassword,
+            resolvedConnection.SslMode,
+            resolvedConnection.DiagnosticReason);
 
-        if (string.IsNullOrWhiteSpace(csb.Host) ||
-            string.IsNullOrWhiteSpace(csb.Database) ||
-            string.IsNullOrWhiteSpace(csb.Username) ||
-            string.IsNullOrWhiteSpace(csb.Password))
-        {
-            logger.LogError(
-                "Database health check failed: ConnectionStrings:Supabase is incomplete. Host={Host}, Port={Port}, Database={Database}, Username={Username}, HasPassword={HasPassword}, SslMode={SslMode}.",
-                csb.Host,
-                csb.Port,
-                csb.Database,
-                csb.Username,
-                !string.IsNullOrWhiteSpace(csb.Password),
-                csb.SslMode);
-            return false;
-        }
-
-        return true;
+        return false;
     }
 
     private ObjectResult DatabaseUnavailable() => Problem(
